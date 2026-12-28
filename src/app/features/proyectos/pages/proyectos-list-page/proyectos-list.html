@@ -1,0 +1,68 @@
+<app-page-header title="Proyectos" description="Colecciones con nombre de documentos existentes, para compartirlos con un solo enlace.">
+  @if (canCreate()) {
+    <button appHeaderActions appButton type="button" variant="filled" color="primary" icon="create_new_folder" (click)="openCreate()">
+      Nuevo proyecto
+    </button>
+  }
+</app-page-header>
+
+<div class="proyectos-list__toolbar">
+  <app-input
+    label="Buscar por nombre"
+    prefixIcon="search"
+    [clearable]="true"
+    [ngModel]="search()"
+    (ngModelChange)="onSearch($event)"
+    [attr.aria-label]="'Buscar proyectos'"
+  />
+</div>
+
+@if (errorMessage()) {
+  <p class="proyectos-list__error" role="alert">{{ errorMessage() }}</p>
+} @else if (loading()) {
+  <p class="proyectos-list__status" role="status">Cargando proyectos…</p>
+} @else if (proyectos().length === 0) {
+  <p class="proyectos-list__status">
+    {{ search() ? 'Ningún proyecto coincide con la búsqueda.' : 'No hay proyectos todavía.' }}
+  </p>
+} @else {
+  <div class="proyectos-list__grid">
+    @for (proyecto of proyectos(); track proyecto.id) {
+      <app-card
+        variant="outlined"
+        padding="md"
+        [fullHeight]="true"
+        [interactive]="true"
+        leadingIcon="folder_special"
+        [heading]="proyecto.nombre"
+        [description]="proyecto.descripcion"
+        class="proyectos-list__card"
+        (cardClick)="openProyecto(proyecto)"
+      >
+        <div class="proyectos-list__meta">
+          <app-badge color="secondary" variant="tonal" icon="description">
+            {{ proyecto.totalDocumentos }} {{ proyecto.totalDocumentos === 1 ? 'documento' : 'documentos' }}
+          </app-badge>
+          <span class="proyectos-list__date">Actualizado {{ proyecto.actualizadoEn | date: 'mediumDate' }}</span>
+        </div>
+
+        @if (canManage(proyecto)) {
+          <button
+            appCardFooterEnd
+            appButton
+            type="button"
+            variant="text"
+            color="error"
+            size="sm"
+            icon="delete"
+            [loading]="pendingDeleteId() === proyecto.id"
+            [disabled]="pendingDeleteId() !== null"
+            (click)="remove(proyecto)"
+          >
+            Eliminar
+          </button>
+        }
+      </app-card>
+    }
+  </div>
+}

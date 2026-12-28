@@ -1,0 +1,96 @@
+.create-user {
+    display: grid;
+    gap: 1.5rem;
+    width: min(100%, 54rem);
+    margin-inline: auto;
+    padding: 1.5rem;
+}
+
+.create-user__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.create-user__header h1 {
+    margin: 0;
+    color: var(--mat-sys-on-surface);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.create-user__header p {
+    margin: 0.4rem 0 0;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.create-user__header .create-user__eyebrow {
+    margin: 0 0 0.4rem;
+    color: var(--mat-sys-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.create-user__form {
+    display: grid;
+    gap: 1rem;
+}
+
+.create-user__form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.create-user__hint,
+.create-user__message {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+}
+
+.create-user__hint {
+    margin-top: -0.75rem;
+}
+
+.create-user__message--error {
+    color: var(--mat-sys-error);
+}
+
+.create-user__message--success {
+    color: var(--mat-sys-primary);
+}
+
+.create-user__actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+    .create-user {
+        padding: 1rem;
+    }
+
+    .create-user__header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .create-user__form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.create-user__password {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.create-user__password-input {
+    flex: 1 1 16rem;
+    min-width: 0;
+}

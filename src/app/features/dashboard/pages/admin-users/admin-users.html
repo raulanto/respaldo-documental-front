@@ -1,0 +1,910 @@
+<main class="admin-users">
+    <header class="admin-users__header">
+        <div>
+            <p class="admin-users__eyebrow">Administración</p>
+            <h1>Usuarios, áreas y permisos</h1>
+            <p>Administra cuentas, su organización y los accesos por rol.</p>
+        </div>
+        @if (canManageUsers()) {
+            <a appButton variant="filled" color="primary" icon="person_add" routerLink="/dashboard/usuarios/nuevo">
+                Crear usuario
+            </a>
+        }
+    </header>
+
+    <nav class="admin-users__sections" aria-label="Secciones de administración">
+        @if (canManageUsers()) {
+            <button
+                type="button"
+                class="admin-users__section-tab"
+                [attr.aria-current]="activeSection() === 'users' ? 'page' : null"
+                (click)="activeSection.set('users')"
+            >
+                <mat-icon aria-hidden="true">group</mat-icon>
+                Usuarios
+                @if (!loadingUsers()) {
+                    <span class="admin-users__count">{{ users().length }}</span>
+                }
+            </button>
+        }
+        @if (canManageAreas()) {
+            <button
+                type="button"
+                class="admin-users__section-tab"
+                [attr.aria-current]="activeSection() === 'organization' ? 'page' : null"
+                (click)="activeSection.set('organization')"
+            >
+                <mat-icon aria-hidden="true">account_tree</mat-icon>
+                Áreas y cargos
+                @if (!loadingAreas()) {
+                    <span class="admin-users__count">{{ areas().length }}</span>
+                }
+            </button>
+        }
+        @if (canManageRoles()) {
+            <button
+                type="button"
+                class="admin-users__section-tab"
+                [attr.aria-current]="activeSection() === 'roles' ? 'page' : null"
+                (click)="activeSection.set('roles')"
+            >
+                <mat-icon aria-hidden="true">admin_panel_settings</mat-icon>
+                Roles y permisos
+                @if (!loadingRoles()) {
+                    <span class="admin-users__count">{{ roles().length }}</span>
+                }
+            </button>
+        }
+    </nav>
+
+    <!-- =================== Usuarios =================== -->
+    @if (activeSection() === 'users' && canManageUsers()) {
+        <section class="admin-users__panel" aria-labelledby="admin-users-users-heading">
+            <div class="admin-users__toolbar">
+                <h2 id="admin-users-users-heading">Usuarios</h2>
+                <div class="admin-users__toolbar-fields">
+                    <app-input
+                        class="admin-users__search"
+                        label="Buscar"
+                        size="sm"
+                        placeholder="Nombre, correo, área o ID"
+                        prefixIcon="search"
+                        [clearable]="true"
+                        [ngModel]="userSearch()"
+                        (ngModelChange)="userSearch.set($event ?? '')"
+                        [ngModelOptions]="{ standalone: true }"
+                    />
+                    <app-select
+                        class="admin-users__area-filter"
+                        label="Área"
+                        size="sm"
+                        [options]="userAreaFilterOptions()"
+                        [searchable]="areas().length > 8"
+                        [ngModel]="userAreaFilter()"
+                        (ngModelChange)="userAreaFilter.set($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                    />
+                    <button
+                        appButton
+                        type="button"
+                        variant="outlined"
+                        color="secondary"
+                        size="sm"
+                        icon="refresh"
+                        [loading]="loadingUsers()"
+                        (click)="loadUsers()"
+                    >
+                        Actualizar
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-users__filters" role="group" aria-label="Filtrar por estado">
+                @for (filter of statusFilters; track filter.value) {
+                    <button
+                        appButton
+                        type="button"
+                        size="sm"
+                        [variant]="userStatusFilter() === filter.value ? 'tonal' : 'text'"
+                        [color]="userStatusFilter() === filter.value ? 'primary' : 'secondary'"
+                        [attr.aria-pressed]="userStatusFilter() === filter.value"
+                        (click)="userStatusFilter.set(filter.value)"
+                    >
+                        {{ filter.label }}
+                        <span class="admin-users__count">{{ userCounts()[filter.value] }}</span>
+                    </button>
+                }
+                @if (hasUserFilters()) {
+                    <button
+                        appButton
+                        type="button"
+                        variant="text"
+                        color="secondary"
+                        size="sm"
+                        icon="filter_alt_off"
+                        (click)="clearUserFilters()"
+                    >
+                        Limpiar
+                    </button>
+                }
+            </div>
+
+            @if (usersError()) {
+                <div class="admin-users__message admin-users__message--error" role="alert">
+                    <span>{{ usersError() }}</span>
+                    <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadUsers()">
+                        Reintentar
+                    </button>
+                </div>
+            } @else if (loadingUsers() && users().length === 0) {
+                <p class="admin-users__message" role="status">Cargando usuarios…</p>
+            } @else if (users().length === 0) {
+                <div class="admin-users__empty-state">
+                    <mat-icon aria-hidden="true">group_off</mat-icon>
+                    <p>No hay usuarios registrados.</p>
+                </div>
+            } @else if (filteredUsers().length === 0) {
+                <div class="admin-users__empty-state">
+                    <mat-icon aria-hidden="true">search_off</mat-icon>
+                    <p>Ningún usuario coincide con los filtros.</p>
+                    <button appButton type="button" variant="outlined" color="secondary" (click)="clearUserFilters()">
+                        Limpiar filtros
+                    </button>
+                </div>
+            } @else {
+                <p class="admin-users__result-count" role="status">
+                    {{ filteredUsers().length }} de {{ users().length }} usuarios
+                </p>
+                <div class="admin-users__table-wrap">
+                    <table class="admin-users__table">
+                        <caption>Usuarios registrados</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Usuario</th>
+                                <th scope="col">Área y cargo</th>
+                                <th scope="col">Roles</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="admin-users__visually-hidden">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (user of filteredUsers(); track user.id) {
+                                <tr [class.admin-users__row--inactive]="!user.activo">
+                                    <th scope="row">
+                                        <div class="admin-users__identity-cell">
+                                            <app-avatar
+                                                size="sm"
+                                                [color]="user.activo ? 'primary' : 'neutral'"
+                                                [label]="user.nombreUsuario || user.correo || '?'"
+                                                [imageUrl]="user.fotoPerfilUrl"
+                                                aria-hidden="true"
+                                            />
+                                            <div class="admin-users__stack">
+                                                <span class="admin-users__primary">
+                                                    {{ user.nombreUsuario || 'Sin nombre' }}
+                                                </span>
+                                                <span class="admin-users__secondary">
+                                                    {{ user.correo || 'Sin correo' }} · #{{ user.id }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </th>
+                                    <td>
+                                        <div class="admin-users__stack">
+                                            <span [class.admin-users__empty]="!user.area">{{ user.area || 'Sin área' }}</span>
+                                            <span class="admin-users__secondary">{{ user.cargo || 'Sin cargo' }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="admin-users__badges">
+                                            @for (role of visibleRoles(user); track role.id) {
+                                                <app-badge size="sm" [color]="role.activo ? 'primary' : 'neutral'">
+                                                    {{ role.nombre || 'Rol sin nombre' }}
+                                                </app-badge>
+                                            } @empty {
+                                                <span class="admin-users__empty">Sin roles</span>
+                                            }
+                                            @if (hiddenRoles(user).length > 0) {
+                                                <app-badge
+                                                    size="sm"
+                                                    variant="outlined"
+                                                    color="neutral"
+                                                    [title]="hiddenRolesLabel(user)"
+                                                    [ariaLabel]="'Y además: ' + hiddenRolesLabel(user)"
+                                                >
+                                                    +{{ hiddenRoles(user).length }}
+                                                </app-badge>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <app-badge size="sm" [dot]="true" [color]="user.activo ? 'success' : 'neutral'">
+                                            {{ user.activo ? 'Activo' : 'Inactivo' }}
+                                        </app-badge>
+                                    </td>
+                                    <td class="admin-users__actions-cell">
+                                        <div class="admin-users__row-actions">
+                                            @if (user.activo) {
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="outlined"
+                                                    color="primary"
+                                                    size="sm"
+                                                    icon="badge"
+                                                    [attr.aria-label]="'Asignaciones de ' + (user.nombreUsuario || 'usuario')"
+                                                    (click)="openAssignments(user)"
+                                                >
+                                                    Asignaciones
+                                                </button>
+                                            }
+                                            <button
+                                                appButton
+                                                type="button"
+                                                variant="text"
+                                                color="secondary"
+                                                size="sm"
+                                                icon="more_vert"
+                                                [loading]="pendingUserId() === user.id"
+                                                [attr.aria-label]="'Más acciones para ' + (user.nombreUsuario || 'usuario')"
+                                                [appMenuTriggerFor]="userMenu"
+                                                [appMenuData]="user"
+                                                appMenuPlacement="below-end"
+                                            ></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        <app-menu #userMenu [items]="userMenuItems" ariaLabel="Acciones del usuario" />
+    }
+
+    <!-- =================== Áreas y cargos =================== -->
+    @if (activeSection() === 'organization' && canManageAreas()) {
+        <section class="admin-users__master-detail" aria-label="Administración de áreas y cargos">
+            <!-- Áreas -->
+            <div class="admin-users__pane">
+                <div class="admin-users__pane-head">
+                    <div>
+                        <h2>Áreas</h2>
+                        <p class="admin-users__secondary">Selecciona un área para ver y administrar sus cargos.</p>
+                    </div>
+                    <button
+                        appButton
+                        type="button"
+                        variant="tonal"
+                        color="primary"
+                        size="sm"
+                        icon="add"
+                        [attr.aria-expanded]="areaFormOpen() && editingAreaId() === null"
+                        (click)="openAreaForm()"
+                    >
+                        Nueva área
+                    </button>
+                </div>
+
+                @if (areaFormOpen()) {
+                    <form class="admin-users__inline-form" [formGroup]="areaForm" (ngSubmit)="saveArea()">
+                        <h3>{{ editingAreaId() !== null ? 'Editar área' : 'Nueva área' }}</h3>
+                        <app-input
+                            label="Nombre del área"
+                            formControlName="nombre"
+                            [required]="true"
+                            [maxLength]="100"
+                            [errorMessage]="areaNameError"
+                        />
+                        <app-input label="Descripción (opcional)" formControlName="descripcion" [maxLength]="250" />
+                        <div class="admin-users__form-actions">
+                            <button appButton type="button" variant="text" color="secondary" (click)="cancelEditArea()">
+                                Cancelar
+                            </button>
+                            <button
+                                appButton
+                                type="submit"
+                                variant="filled"
+                                color="primary"
+                                [loading]="savingArea()"
+                                [disabled]="savingArea()"
+                            >
+                                {{ editingAreaId() !== null ? 'Guardar cambios' : 'Crear área' }}
+                            </button>
+                        </div>
+                    </form>
+                }
+
+                @if (areas().length > 6) {
+                    <app-input
+                        label="Buscar área"
+                        size="sm"
+                        prefixIcon="search"
+                        [clearable]="true"
+                        [ngModel]="areaSearch()"
+                        (ngModelChange)="areaSearch.set($event ?? '')"
+                        [ngModelOptions]="{ standalone: true }"
+                    />
+                }
+
+                @if (catalogError()) {
+                    <div class="admin-users__message admin-users__message--error" role="alert">
+                        <span>{{ catalogError() }}</span>
+                        <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadAreas()">
+                            Reintentar
+                        </button>
+                    </div>
+                }
+                @if (loadingAreas() && areas().length === 0) {
+                    <p class="admin-users__message" role="status">Cargando áreas…</p>
+                } @else if (areas().length === 0) {
+                    <div class="admin-users__empty-state">
+                        <mat-icon aria-hidden="true">account_tree</mat-icon>
+                        <p>No hay áreas registradas.</p>
+                    </div>
+                } @else {
+                    <ul class="admin-users__select-list" aria-label="Áreas">
+                        @for (area of filteredAreas(); track area.id) {
+                            <li
+                                class="admin-users__select-item"
+                                [class.admin-users__select-item--selected]="selectedAreaId() === area.id"
+                                [class.admin-users__select-item--inactive]="!area.activo"
+                            >
+                                <button
+                                    type="button"
+                                    class="admin-users__select-button"
+                                    [attr.aria-pressed]="selectedAreaId() === area.id"
+                                    (click)="selectOrganizationArea(area.id)"
+                                >
+                                    <span class="admin-users__stack">
+                                        <span class="admin-users__primary">{{ area.nombre || 'Área sin nombre' }}</span>
+                                        @if (area.descripcion) {
+                                            <span class="admin-users__secondary">{{ area.descripcion }}</span>
+                                        }
+                                    </span>
+                                    <span class="admin-users__item-meta">
+                                        @if (!area.activo) {
+                                            <app-badge size="sm" color="neutral">Inactiva</app-badge>
+                                        }
+                                        @if (canManageUsers()) {
+                                            <span class="admin-users__meta-count" [title]="'Usuarios en el área'">
+                                                <mat-icon aria-hidden="true">person</mat-icon>
+                                                {{ usersByArea().get(area.id) ?? 0 }}
+                                                <span class="admin-users__visually-hidden">usuarios</span>
+                                            </span>
+                                        }
+                                        <mat-icon class="admin-users__chevron" aria-hidden="true">chevron_right</mat-icon>
+                                    </span>
+                                </button>
+                                @if (area.activo) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="text"
+                                        color="secondary"
+                                        size="sm"
+                                        icon="more_vert"
+                                        [attr.aria-label]="'Acciones para el área ' + (area.nombre || '')"
+                                        [appMenuTriggerFor]="areaMenu"
+                                        [appMenuData]="area"
+                                        appMenuPlacement="below-end"
+                                    ></button>
+                                }
+                            </li>
+                        } @empty {
+                            <li class="admin-users__message">Ninguna área coincide con la búsqueda.</li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <!-- Cargos del área seleccionada -->
+            <div class="admin-users__pane" aria-live="polite">
+                @if (selectedArea(); as area) {
+                    <div class="admin-users__pane-head">
+                        <div>
+                            <p class="admin-users__eyebrow">Cargos del área</p>
+                            <h2>{{ area.nombre || 'Área sin nombre' }}</h2>
+                        </div>
+                        @if (area.activo) {
+                            <button
+                                appButton
+                                type="button"
+                                variant="tonal"
+                                color="primary"
+                                size="sm"
+                                icon="add"
+                                [attr.aria-expanded]="cargoFormOpen() && editingCargoId() === null"
+                                (click)="openCargoForm()"
+                            >
+                                Nuevo cargo
+                            </button>
+                        }
+                    </div>
+
+                    @if (cargoFormOpen()) {
+                        <form class="admin-users__inline-form" [formGroup]="cargoForm" (ngSubmit)="saveCargo()">
+                            <h3>{{ editingCargoId() !== null ? 'Editar cargo' : 'Nuevo cargo' }}</h3>
+                            <app-input
+                                label="Nombre del cargo"
+                                formControlName="nombre"
+                                [required]="true"
+                                [maxLength]="100"
+                                [errorMessage]="cargoNameError"
+                            />
+                            <app-input label="Descripción (opcional)" formControlName="descripcion" [maxLength]="250" />
+                            <div class="admin-users__form-actions">
+                                <button appButton type="button" variant="text" color="secondary" (click)="cancelEditCargo()">
+                                    Cancelar
+                                </button>
+                                <button
+                                    appButton
+                                    type="submit"
+                                    variant="filled"
+                                    color="primary"
+                                    [loading]="savingCargo()"
+                                    [disabled]="savingCargo()"
+                                >
+                                    {{ editingCargoId() !== null ? 'Guardar cambios' : 'Crear cargo' }}
+                                </button>
+                            </div>
+                        </form>
+                    }
+
+                    @if (organizationError()) {
+                        <p class="admin-users__message admin-users__message--error" role="alert">
+                            {{ organizationError() }}
+                        </p>
+                    }
+                    @if (loadingOrganizationCargos()) {
+                        <p class="admin-users__message" role="status">Cargando cargos…</p>
+                    } @else if (sortedCargos().length === 0) {
+                        <div class="admin-users__empty-state">
+                            <mat-icon aria-hidden="true">work_outline</mat-icon>
+                            <p>Esta área todavía no tiene cargos.</p>
+                        </div>
+                    } @else {
+                        <ul class="admin-users__select-list" aria-label="Cargos">
+                            @for (cargo of sortedCargos(); track cargo.id) {
+                                <li
+                                    class="admin-users__select-item admin-users__select-item--static"
+                                    [class.admin-users__select-item--inactive]="!cargo.activo"
+                                >
+                                    <span class="admin-users__select-button">
+                                        <span class="admin-users__stack">
+                                            <span class="admin-users__primary">{{ cargo.nombre || 'Cargo sin nombre' }}</span>
+                                            @if (cargo.descripcion) {
+                                                <span class="admin-users__secondary">{{ cargo.descripcion }}</span>
+                                            }
+                                        </span>
+                                        <span class="admin-users__item-meta">
+                                            @if (!cargo.activo) {
+                                                <app-badge size="sm" color="neutral">Inactivo</app-badge>
+                                            }
+                                            @if (canManageUsers()) {
+                                                <span class="admin-users__meta-count" title="Usuarios con este cargo">
+                                                    <mat-icon aria-hidden="true">person</mat-icon>
+                                                    {{ usersByCargo().get(cargo.id) ?? 0 }}
+                                                    <span class="admin-users__visually-hidden">usuarios</span>
+                                                </span>
+                                            }
+                                        </span>
+                                    </span>
+                                    @if (cargo.activo) {
+                                        <button
+                                            appButton
+                                            type="button"
+                                            variant="text"
+                                            color="secondary"
+                                            size="sm"
+                                            icon="more_vert"
+                                            [attr.aria-label]="'Acciones para el cargo ' + (cargo.nombre || '')"
+                                            [appMenuTriggerFor]="cargoMenu"
+                                            [appMenuData]="cargo"
+                                            appMenuPlacement="below-end"
+                                        ></button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                } @else {
+                    <div class="admin-users__empty-state admin-users__empty-state--plain">
+                        <mat-icon aria-hidden="true">touch_app</mat-icon>
+                        <p>Selecciona un área de la lista para administrar sus cargos.</p>
+                    </div>
+                }
+            </div>
+        </section>
+        <app-menu #areaMenu [items]="areaMenuItems" ariaLabel="Acciones del área" />
+        <app-menu #cargoMenu [items]="cargoMenuItems" ariaLabel="Acciones del cargo" />
+    }
+
+    <!-- =================== Roles y permisos =================== -->
+    @if (activeSection() === 'roles' && canManageRoles()) {
+        <section class="admin-users__master-detail" aria-label="Administración de roles y permisos">
+            <!-- Roles -->
+            <div class="admin-users__pane">
+                <div class="admin-users__pane-head">
+                    <div>
+                        <h2>Roles</h2>
+                        <p class="admin-users__secondary">Los usuarios heredan los permisos de sus roles activos.</p>
+                    </div>
+                    <button
+                        appButton
+                        type="button"
+                        variant="tonal"
+                        color="primary"
+                        size="sm"
+                        [icon]="roleFormOpen() ? 'close' : 'add'"
+                        [attr.aria-expanded]="roleFormOpen()"
+                        (click)="openRoleForm()"
+                    >
+                        {{ roleFormOpen() ? 'Cancelar' : 'Nuevo rol' }}
+                    </button>
+                </div>
+
+                @if (roleFormOpen()) {
+                    <form class="admin-users__inline-form" [formGroup]="roleForm" (ngSubmit)="createRole()">
+                        <h3>Nuevo rol</h3>
+                        <app-input
+                            label="Nombre del rol"
+                            formControlName="nombre"
+                            [required]="true"
+                            [maxLength]="100"
+                            [errorMessage]="roleNameError"
+                        />
+                        <app-input label="Descripción (opcional)" formControlName="descripcion" [maxLength]="250" />
+                        <div class="admin-users__form-actions">
+                            <button
+                                appButton
+                                type="submit"
+                                variant="filled"
+                                color="primary"
+                                [loading]="savingRole()"
+                                [disabled]="savingRole()"
+                            >
+                                Crear y asignar permisos
+                            </button>
+                        </div>
+                    </form>
+                }
+
+                @if (roles().length > 6) {
+                    <app-input
+                        label="Buscar rol"
+                        size="sm"
+                        prefixIcon="search"
+                        [clearable]="true"
+                        [ngModel]="roleSearch()"
+                        (ngModelChange)="roleSearch.set($event ?? '')"
+                        [ngModelOptions]="{ standalone: true }"
+                    />
+                }
+
+                @if (rolesError()) {
+                    <div class="admin-users__message admin-users__message--error" role="alert">
+                        <span>{{ rolesError() }}</span>
+                        <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadRoles()">
+                            Reintentar
+                        </button>
+                    </div>
+                }
+                @if (loadingRoles() && roles().length === 0) {
+                    <p class="admin-users__message" role="status">Cargando roles…</p>
+                } @else if (roles().length === 0) {
+                    <div class="admin-users__empty-state">
+                        <mat-icon aria-hidden="true">admin_panel_settings</mat-icon>
+                        <p>No hay roles registrados.</p>
+                    </div>
+                } @else {
+                    <ul class="admin-users__select-list" aria-label="Roles">
+                        @for (role of filteredRoles(); track role.id) {
+                            <li
+                                class="admin-users__select-item"
+                                [class.admin-users__select-item--selected]="selectedRoleId() === role.id"
+                                [class.admin-users__select-item--inactive]="!role.activo"
+                            >
+                                <button
+                                    type="button"
+                                    class="admin-users__select-button"
+                                    [attr.aria-pressed]="selectedRoleId() === role.id"
+                                    (click)="selectRole(role.id)"
+                                >
+                                    <span class="admin-users__stack">
+                                        <span class="admin-users__primary">{{ role.nombre || 'Rol sin nombre' }}</span>
+                                        @if (role.descripcion) {
+                                            <span class="admin-users__secondary">{{ role.descripcion }}</span>
+                                        }
+                                    </span>
+                                    <span class="admin-users__item-meta">
+                                        @if (!role.activo) {
+                                            <app-badge size="sm" color="neutral">Inactivo</app-badge>
+                                        }
+                                        @if (canManageUsers()) {
+                                            <span class="admin-users__meta-count" title="Usuarios con este rol">
+                                                <mat-icon aria-hidden="true">person</mat-icon>
+                                                {{ usersByRole().get(role.id) ?? 0 }}
+                                                <span class="admin-users__visually-hidden">usuarios</span>
+                                            </span>
+                                        }
+                                        <mat-icon class="admin-users__chevron" aria-hidden="true">chevron_right</mat-icon>
+                                    </span>
+                                </button>
+                            </li>
+                        } @empty {
+                            <li class="admin-users__message">Ningún rol coincide con la búsqueda.</li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <!-- Permisos del rol seleccionado -->
+            <div class="admin-users__pane" aria-live="polite">
+                @if (selectedRole(); as role) {
+                    <div class="admin-users__pane-head">
+                        <div>
+                            <p class="admin-users__eyebrow">Permisos del rol</p>
+                            <h2>{{ role.nombre || 'Rol sin nombre' }}</h2>
+                            <p class="admin-users__secondary">
+                                {{ assignedPermissionCount() }} de {{ permissions().length }} permisos asignados
+                            </p>
+                        </div>
+                        <button
+                            appButton
+                            type="button"
+                            size="sm"
+                            [variant]="role.activo ? 'text' : 'tonal'"
+                            [color]="role.activo ? 'error' : 'success'"
+                            [icon]="role.activo ? 'do_not_disturb_on' : 'check_circle'"
+                            [loading]="pendingRoleId() === role.id"
+                            [disabled]="pendingRoleId() !== null"
+                            (click)="toggleRoleStatus(role)"
+                        >
+                            {{ role.activo ? 'Desactivar rol' : 'Reactivar rol' }}
+                        </button>
+                    </div>
+
+                    @if (!role.activo) {
+                        <div class="admin-users__message admin-users__message--warning" role="status">
+                            <mat-icon aria-hidden="true">info</mat-icon>
+                            <span>El rol está inactivo: reactívalo para cambiar sus permisos.</span>
+                        </div>
+                    }
+
+                    <div class="admin-users__permission-tools">
+                        <app-input
+                            class="admin-users__search"
+                            label="Buscar permiso"
+                            size="sm"
+                            prefixIcon="search"
+                            [clearable]="true"
+                            [ngModel]="permissionSearch()"
+                            (ngModelChange)="permissionSearch.set($event ?? '')"
+                            [ngModelOptions]="{ standalone: true }"
+                        />
+                        <div class="admin-users__filters" role="group" aria-label="Filtrar permisos">
+                            @for (filter of permissionFilters; track filter.value) {
+                                <button
+                                    appButton
+                                    type="button"
+                                    size="sm"
+                                    [variant]="permissionFilter() === filter.value ? 'tonal' : 'text'"
+                                    [color]="permissionFilter() === filter.value ? 'primary' : 'secondary'"
+                                    [attr.aria-pressed]="permissionFilter() === filter.value"
+                                    (click)="permissionFilter.set(filter.value)"
+                                >
+                                    {{ filter.label }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (permissionError()) {
+                        <p class="admin-users__message admin-users__message--error" role="alert">
+                            {{ permissionError() }}
+                        </p>
+                    }
+                    @if (loadingPermissions()) {
+                        <p class="admin-users__message" role="status">Cargando permisos…</p>
+                    } @else if (permissions().length === 0) {
+                        <p class="admin-users__message">No hay permisos disponibles.</p>
+                    } @else if (permissionGroups().length === 0) {
+                        <p class="admin-users__message" role="status">Ningún permiso coincide con el filtro.</p>
+                    } @else {
+                        <div class="admin-users__permission-groups">
+                            @for (group of permissionGroups(); track group.key) {
+                                <fieldset class="admin-users__permission-group">
+                                    <legend>
+                                        <span>{{ group.label }}</span>
+                                        <span class="admin-users__count">{{ group.assigned }}/{{ group.total }}</span>
+                                    </legend>
+                                    <ul class="admin-users__permission-list">
+                                        @for (permission of group.permissions; track permission.id) {
+                                            <li>
+                                                <label
+                                                    class="admin-users__permission"
+                                                    [class.admin-users__permission--on]="hasRolePermission(permission.id)"
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        [checked]="hasRolePermission(permission.id)"
+                                                        [disabled]="!role.activo || pendingPermissionIds().has(permission.id)"
+                                                        (change)="toggleRolePermission(permission, $event)"
+                                                    />
+                                                    <span class="admin-users__stack">
+                                                        <code class="admin-users__permission-name">
+                                                            {{ permission.nombre || 'Permiso sin nombre' }}
+                                                        </code>
+                                                        @if (permission.descripcion) {
+                                                            <span class="admin-users__secondary">{{ permission.descripcion }}</span>
+                                                        }
+                                                    </span>
+                                                    @if (pendingPermissionIds().has(permission.id)) {
+                                                        <span class="admin-users__secondary" role="status">Guardando…</span>
+                                                    }
+                                                </label>
+                                            </li>
+                                        }
+                                    </ul>
+                                </fieldset>
+                            }
+                        </div>
+                        <p class="admin-users__secondary">Cada cambio se guarda al momento.</p>
+                    }
+                } @else {
+                    <div class="admin-users__empty-state admin-users__empty-state--plain">
+                        <mat-icon aria-hidden="true">touch_app</mat-icon>
+                        <p>Selecciona un rol de la lista para consultar y asignar sus permisos.</p>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <details class="admin-users__profile">
+        <summary>Consultar mis roles y permisos</summary>
+        <app-card
+            heading="Tu acceso"
+            description="Roles y permisos recibidos por tu perfil actual."
+            variant="outlined"
+            [divided]="true"
+        >
+            <p class="admin-users__identity">
+                <strong>{{ currentUser()?.nombreUsuario }}</strong>
+                <span>{{ currentUser()?.correo }}</span>
+            </p>
+            <h2>Roles</h2>
+            <div class="admin-users__badges">
+                @for (role of currentUser()?.roles ?? []; track role) {
+                    <app-badge color="primary">{{ role }}</app-badge>
+                } @empty {
+                    <span class="admin-users__empty">No hay roles disponibles en el perfil.</span>
+                }
+            </div>
+            <h2>Permisos</h2>
+            <div class="admin-users__badges">
+                @for (permission of currentUser()?.permisos ?? []; track permission) {
+                    <app-badge color="neutral" variant="outlined">{{ permission }}</app-badge>
+                } @empty {
+                    <span class="admin-users__empty">No hay permisos disponibles en el perfil.</span>
+                }
+            </div>
+            <p class="admin-users__note">
+                Los permisos efectivos de una cuenta se calculan a partir de sus roles activos.
+            </p>
+        </app-card>
+    </details>
+</main>
+
+<!-- =================== Panel lateral: asignaciones del usuario =================== -->
+<ng-template #assignmentTpl>
+    @if (selectedUser(); as user) {
+        <div class="admin-users-sheet">
+            <header class="admin-users-sheet__header">
+                <app-avatar
+                    size="md"
+                    [label]="user.nombreUsuario || user.correo || '?'"
+                    [imageUrl]="user.fotoPerfilUrl"
+                    aria-hidden="true"
+                />
+                <div class="admin-users-sheet__heading">
+                    <p class="admin-users__eyebrow">Asignaciones</p>
+                    <h2 id="user-assignments-title">{{ user.nombreUsuario || 'Usuario' }}</h2>
+                    <span class="admin-users__secondary">{{ user.correo || 'Sin correo' }} · #{{ user.id }}</span>
+                </div>
+                <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="secondary"
+                    size="sm"
+                    icon="close"
+                    aria-label="Cerrar panel"
+                    (click)="closeAssignments()"
+                ></button>
+            </header>
+
+            <form
+                class="admin-users-sheet__body"
+                [id]="'user-assignments-' + user.id"
+                [formGroup]="assignmentForm"
+                (ngSubmit)="saveAssignments()"
+            >
+                <fieldset class="admin-users-sheet__group">
+                    <legend>Organización</legend>
+                    <p class="admin-users__secondary">El cargo depende del área: primero elige el área.</p>
+                    <app-select
+                        label="Área"
+                        placeholder="Sin área"
+                        formControlName="areaId"
+                        [options]="areaOptions()"
+                        [searchable]="true"
+                        [disabled]="loadingAreas() || !!catalogError()"
+                    />
+                    <app-select
+                        label="Cargo"
+                        placeholder="Sin cargo"
+                        formControlName="cargoId"
+                        [options]="assignmentCargoOptions()"
+                        [searchable]="true"
+                        [disabled]="assignmentForm.controls.areaId.value === null || loadingAssignmentCargos()"
+                        [hint]="
+                            loadingAssignmentCargos()
+                                ? 'Cargando cargos…'
+                                : assignmentForm.controls.areaId.value === null
+                                  ? 'Selecciona un área para elegir cargo.'
+                                  : null
+                        "
+                    />
+                </fieldset>
+
+                @if (canAssignUserRoles()) {
+                    <fieldset class="admin-users-sheet__group">
+                        <legend>Roles</legend>
+                        <p class="admin-users__secondary">Los permisos del usuario son la suma de sus roles activos.</p>
+                        <app-multi-select
+                            label="Roles"
+                            placeholder="Selecciona los roles"
+                            formControlName="roleIds"
+                            [options]="roleOptions()"
+                            [searchable]="roleOptions().length > 6"
+                            [disabled]="!!rolesError()"
+                        />
+                    </fieldset>
+                }
+
+                @if (assignmentError()) {
+                    <p class="admin-users__message admin-users__message--error" role="alert">{{ assignmentError() }}</p>
+                }
+                @if (catalogError()) {
+                    <p class="admin-users__message admin-users__message--error" role="alert">
+                        No se pudieron cargar las áreas: {{ catalogError() }}
+                    </p>
+                }
+                @if (rolesError() && canAssignUserRoles()) {
+                    <p class="admin-users__message admin-users__message--error" role="alert">
+                        No se pudieron cargar los roles: {{ rolesError() }}
+                    </p>
+                }
+
+                <footer class="admin-users-sheet__actions">
+                    <button appButton type="button" variant="text" color="secondary" (click)="closeAssignments()">
+                        Cancelar
+                    </button>
+                    <button
+                        appButton
+                        type="submit"
+                        variant="filled"
+                        color="primary"
+                        [loading]="pendingUserId() === user.id"
+                        [disabled]="pendingUserId() !== null || loadingAssignmentCargos() || !!catalogError()"
+                    >
+                        Guardar asignaciones
+                    </button>
+                </footer>
+            </form>
+        </div>
+    }
+</ng-template>

@@ -1,0 +1,71 @@
+<main class="blog-reader">
+  @if (!blog() || loading() || errorMessage()) {
+  <app-page-header [back]="true" (backClick)="goBack()" variant="outlined" density="compact">
+    @if (canEdit() && blog()?.id) {
+      <a
+        appHeaderActions
+        appButton
+        [routerLink]="[blogBasePath(), blog()!.id, 'editar']"
+        variant="outlined"
+        color="secondary"
+      >
+        Editar blog
+      </a>
+    }
+  </app-page-header>
+  }
+
+  @if (loading()) {
+    <p class="blog-reader__loading" role="status">Cargando blog…</p>
+  } @else if (errorMessage()) {
+    <app-card
+      class="blog-reader__message"
+      role="alert"
+      variant="outlined"
+      color="error"
+      leadingIcon="error_outline"
+      heading="Blog no disponible"
+      [headingLevel]="1"
+      padding="lg"
+    >
+      <p>{{ errorMessage() }}</p>
+      <a appCardFooterEnd appButton [routerLink]="returnLink()" variant="filled" color="primary">
+        Volver a la lista
+      </a>
+    </app-card>
+  } @else if (blog(); as article) {
+    <app-blog-article
+      [blog]="article"
+      [template]="template()"
+      [version]="latestVersion()?.etiqueta ?? latestVersion()?.numero ?? null"
+      [versionEstadoLabel]="latestVersion() ? stateLabel(latestVersion()!) : null"
+      [versionColor]="latestVersion() ? stateColor(latestVersion()!) : 'neutral'"
+      [grupoRevisor]="latestVersion()?.grupoNombre ?? null"
+    >
+      <button
+        readerStart
+        appButton
+        type="button"
+        variant="text"
+        color="secondary"
+        size="sm"
+        icon="arrow_back"
+        aria-label="Volver"
+        (click)="goBack()"
+      ></button>
+      @if (canEdit() && article.id) {
+        <a
+          readerEnd
+          appButton
+          [routerLink]="[blogBasePath(), article.id, 'editar']"
+          variant="text"
+          color="secondary"
+          size="sm"
+          icon="edit"
+        >
+          Editar
+        </a>
+      }
+    </app-blog-article>
+  }
+</main>

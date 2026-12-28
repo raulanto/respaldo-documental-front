@@ -1,0 +1,839 @@
+<main class="blog-editor">
+    <app-page-header
+        [title]="(isEditMode ? 'Editar' : 'Crear') + ' ' + categoryLabel()"
+        [description]="
+            'Completa los datos y redacta el contenido en Markdown.' +
+            (reviewGroupRequired()
+                ? ' La creación o edición se envía al grupo revisor al guardar.'
+                : '')
+        "
+        variant="outlined"
+        density="compact"
+        [back]="true"
+        (backClick)="goBack()"
+    >
+        <app-badge appHeaderActions variant="tonal" [color]="saveStatusColor()">{{
+            saveStatus()
+        }}</app-badge>
+        <button
+            appHeaderActions
+            appButton
+            type="button"
+            variant="outlined"
+            color="secondary"
+            icon="tune"
+            [attr.aria-expanded]="detailsOpen()"
+            aria-controls="blog-editor-details-panel"
+            (click)="detailsOpen.set(!detailsOpen())"
+        >
+            {{ detailsOpen() ? 'Ocultar detalles' : 'Detalles y configuración' }}
+        </button>
+        @if (isEditMode && blogId() !== null && canEditContent()) {
+            <button
+                appHeaderActions
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                [disabled]="saving() || loading()"
+                [attr.aria-label]="'Cambiar plantilla. Actual: ' + currentTemplateName()"
+                (click)="openTemplateDialog()"
+            >
+                Plantilla: {{ currentTemplateName() }}
+            </button>
+        }
+        @if (isEditMode && blogId() !== null && canShare()) {
+            <button
+                appHeaderActions
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                [disabled]="saving() || hasUnsavedChanges()"
+                (click)="openShareDialog()"
+            >
+                Compartir
+            </button>
+        }
+    </app-page-header>
+
+    @if (loadError(); as message) {
+        <p class="blog-editor__error" role="alert">{{ message }}</p>
+    }
+    @if (saveError(); as message) {
+        <p class="blog-editor__error" role="alert">{{ message }}</p>
+    }
+    @if (draftVersion(); as draft) {
+        <p class="blog-editor__notice blog-editor__notice--draft" role="status">
+            Estás editando el <strong>borrador ({{ versionName(draft) }})</strong>, guardado el
+            {{ draft.modificadoEn | date: 'medium' }}. No se ha enviado a validación: usa
+            <strong>Guardar borrador</strong> para seguir después, o envíalo cuando esté listo.
+        </p>
+    }
+    @if (requiresValidation()) {
+        <p class="blog-editor__notice" role="status">
+            @if (category() === 'CIRCULARES') {
+                @if (willPublishImmediately()) {
+                    Sin grupo revisor, esta circular se publica de inmediato al guardar. Asigna un
+                    grupo si necesitas que pase por validación antes de publicarse.
+                } @else if (isEditMode) {
+                    Al guardar, se crea una nueva versión para validación. La última versión
+                    publicada seguirá disponible mientras se revisa.
+                } @else {
+                    Esta circular quedará pendiente de validación antes de poder publicarse.
+                }
+            } @else if (isEditMode) {
+                Al guardar, se crea una nueva versión para validación. La última versión publicada
+                seguirá disponible mientras se revisa.
+            } @else {
+                Este documento quedará pendiente de validación antes de poder publicarse.
+            }
+        </p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="saveDraft(true)" (focusout)="onFormFocusOut($event)">
+        <div class="blog-editor__layout" [class.blog-editor__layout--details-open]="detailsOpen()">
+            <section class="blog-editor__content" aria-label="Redacción del contenido">
+                <app-card
+                    heading="Contenido"
+                    [description]="
+                        supportsPdfContent()
+                            ? 'Redacta en Markdown o adjunta un PDF; si subes un PDF, se mostrará en lugar del contenido al publicarse.'
+                            : 'Redacta en Markdown y revisa cómo se verá publicado.'
+                    "
+                    [headingLevel]="2"
+                    variant="outlined"
+                    [divided]="true"
+                    padding="md"
+                >
+                    @if (supportsPdfContent()) {
+                        <div class="blog-editor__pdf-content">
+                            <app-blog-media-uploader
+                                allowedType="pdf"
+                                label="Contenido en PDF"
+                                buttonText="Subir PDF"
+                                (mediaUploaded)="onContentPdfUploaded($event)"
+                            />
+                            <p class="blog-editor__hint">
+                                Opcional · máx. 20 MB. Reemplaza el Markdown al mostrarse.
+                            </p>
+                            @if (contenidoPdfUrl(); as pdfUrl) {
+                                @if (isBrowser) {
+                                    <div class="blog-editor__pdf-preview">
+                                        <ngx-extended-pdf-viewer
+                                            class="blog-editor__pdf-preview-viewer"
+                                            [src]="pdfUrl"
+                                            [showToolbar]="pdfPreviewSettings.mostrarBarraHerramientas"
+                                            [showSidebarButton]="pdfPreviewSettings.mostrarIndice"
+                                            [sidebarVisible]="false"
+                                            [showFindButton]="pdfPreviewSettings.mostrarBuscador"
+                                            [showPrintButton]="pdfPreviewSettings.permitirImprimir"
+                                            [showDownloadButton]="pdfPreviewSettings.permitirDescargar"
+                                            [showOpenFileButton]="false"
+                                            [textLayer]="pdfPreviewSettings.permitirCopiarTexto"
+                                            [showRotateButton]="pdfPreviewSettings.permitirRotar"
+                                            [showZoomButtons]="pdfPreviewSettings.mostrarControlesZoom"
+                                            [showPagingButtons]="pdfPreviewSettings.mostrarNavegacionPaginas"
+                                            [showPageNumber]="pdfPreviewSettings.mostrarNavegacionPaginas"
+                                            [showPresentationModeButton]="pdfPreviewSettings.permitirModoPresentacion"
+                                            (pdfLoadingStarts)="onPdfPreviewLoadingStarts()"
+                                            (progress)="onPdfPreviewProgress($event.percent)"
+                                            (pdfLoaded)="onPdfPreviewLoaded()"
+                                            (pdfLoadingFailed)="onPdfPreviewLoadingFailed()"
+                                        ></ngx-extended-pdf-viewer>
+
+                                        @if (pdfPreviewLoadState() === 'loading') {
+                                            <div class="blog-editor__pdf-preview-status" role="status">
+                                                <span class="blog-editor__pdf-preview-spinner" aria-hidden="true"></span>
+                                                <span>Cargando{{ pdfPreviewLoadPercent() > 0 ? ' · ' + pdfPreviewLoadPercent() + '%' : '…' }}</span>
+                                            </div>
+                                        } @else if (pdfPreviewLoadState() === 'error') {
+                                            <div class="blog-editor__pdf-preview-status" role="alert">
+                                                <span>No se pudo previsualizar el PDF.</span>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                <div class="blog-editor__pdf-actions">
+                                    <a
+                                        class="blog-editor__pdf-link"
+                                        [href]="pdfUrl"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        Abrir en pestaña nueva
+                                    </a>
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="text"
+                                        color="error"
+                                        (click)="removeContentPdf()"
+                                    >
+                                        Quitar PDF
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div appCardHeaderActions class="blog-editor__mode-controls">
+                        @if (isMobile()) {
+                            <app-button-toggle
+                                [ngModel]="mobileTab()"
+                                [ngModelOptions]="{ standalone: true }"
+                                (ngModelChange)="onMobileTabChange($event)"
+                                [options]="mobileTabOptions"
+                                size="sm"
+                                color="secondary"
+                                [showCheck]="false"
+                            />
+                        } @else {
+                            <app-button-toggle
+                                [ngModel]="layout()"
+                                [ngModelOptions]="{ standalone: true }"
+                                (ngModelChange)="onLayoutChange($event)"
+                                [options]="layoutOptions"
+                                size="sm"
+                                color="secondary"
+                                [showCheck]="false"
+                            />
+                        }
+                    </div>
+
+                    <div
+                        class="blog-editor__workspace"
+                        [class.blog-editor__workspace--split]="isSplitView()"
+                    >
+                        @if (showEditor()) {
+                            <section class="blog-editor__pane" aria-label="Editor Markdown">
+                                <app-markdown-editor
+                                    formControlName="contenidoMd"
+                                    [disabled]="loading()"
+                                    (mediaUploaded)="onContentMediaUploaded($event)"
+                                    (scrollChange)="schedulePreviewSync()"
+                                />
+                            </section>
+                        }
+
+                        @if (showPreview()) {
+                            <section
+                                #previewPane
+                                class="blog-editor__pane blog-editor__pane--preview"
+                                aria-label="Vista previa"
+                                [attr.tabindex]="isSplitView() ? 0 : null"
+                            >
+                                <div
+                                    #previewSurface
+                                    class="blog-editor__preview-surface"
+                                    [style]="previewTemplateVars()"
+                                >
+                                    <app-markdown-preview
+                                        [markdown]="previewMarkdown()"
+                                        [showToc]="false"
+                                    />
+                                </div>
+                            </section>
+                        }
+                    </div>
+                </app-card>
+            </section>
+
+            <section
+                id="blog-editor-details-panel"
+                class="blog-editor__details"
+                aria-label="Datos y configuración"
+                [inert]="!detailsOpen()"
+            >
+                <app-card
+                    heading="Detalles y configuración"
+                    description="Completa los datos antes de guardar."
+                    [headingLevel]="2"
+                    variant="outlined"
+                    [divided]="true"
+                    padding="md"
+                >
+                    <app-badge
+                        appCardHeaderActions
+                        variant="tonal"
+                        color="primary"
+                        icon="description"
+                        [ariaLabel]="'Tipo de contenido: ' + categoryLabel()"
+                    >
+                        {{ categoryLabel() }}
+                    </app-badge>
+
+                    <mat-tab-group
+                        class="blog-editor__details-tabs"
+                        mat-stretch-tabs="false"
+                        animationDuration="150ms"
+                        [selectedIndex]="detailsTabIndex()"
+                        (selectedIndexChange)="onDetailsTabChange($event)"
+                    >
+                        @for (tab of detailsTabs(); track tab.key) {
+                            <mat-tab>
+                                <ng-template mat-tab-label>
+                                    <mat-icon class="blog-editor__details-tab-icon" aria-hidden="true">{{
+                                        tab.icon
+                                    }}</mat-icon>
+                                    {{ tab.label }}
+                                </ng-template>
+                                <ng-template matTabContent>
+                                    <div class="blog-editor__details-panel-content">
+                                        @switch (tab.key) {
+                                            @case ('datos') {
+                            <div class="blog-editor__metadata">
+                                <app-input
+                                    label="Título"
+                                    formControlName="titulo"
+                                    [required]="true"
+                                    [maxLength]="250"
+                                    [errorMessage]="titleErrorMessage"
+                                />
+
+                                <app-input
+                                    label="Descripción"
+                                    formControlName="descripcion"
+                                    [multiline]="true"
+                                    [rows]="2"
+                                    [maxLength]="500"
+                                    [errorMessage]="descriptionErrorMessage"
+                                />
+
+                                <app-blog-tag-input formControlName="etiquetas" />
+
+                                <!-- Al editar, la plantilla se cambia fuera del formulario (botón del encabezado). -->
+                                @if (!isEditMode) {
+                                    <app-select
+                                        label="Plantilla de diseño"
+                                        hint="Controla cómo se ve al publicarse (colores, tipografía, índice)."
+                                        placeholder="Sin plantilla"
+                                        formControlName="plantillaId"
+                                        [options]="templateOptions()"
+                                        [disabled]="loadingTemplates()"
+                                    />
+                                }
+                            </div>
+                        }
+
+                        @case ('clasificacion') {
+                            <p class="blog-editor__section-hint">
+                                Metadatos opcionales para ubicar el documento en el mapa de procesos.
+                            </p>
+                            <div class="blog-editor__classification">
+                                <app-input label="Código" placeholder="Ej. PRO-001" formControlName="codigo" />
+                                <app-input
+                                    label="Tipo de proceso"
+                                    placeholder="Ej. Operativo"
+                                    formControlName="tipoProceso"
+                                />
+                                <app-input label="Macroproceso" formControlName="macroproceso" />
+                                <app-input label="Proceso" formControlName="proceso" />
+                                <app-input label="Subproceso" formControlName="subproceso" />
+                            </div>
+                        }
+
+                        @case ('revision') {
+                            <p class="blog-editor__section-hint">
+                                @if (category() === 'CIRCULARES') {
+                                    Opcional: asigna un grupo solo si esta circular debe pasar por
+                                    validación. Sin grupo, se publica de inmediato.
+                                } @else {
+                                    Asigna un grupo activo y especifica qué apartados deben revisar.
+                                }
+                            </p>
+                            <div class="blog-editor__stack">
+                                @if (!canEditContent()) {
+                                    <p class="blog-editor__hint">
+                                        Puedes consultar el historial; solo el autor o un usuario con
+                                        permiso de edición puede crear una versión nueva.
+                                    </p>
+                                }
+                                <app-select
+                                    label="Grupo revisor"
+                                    [class.blog-editor__field--compact]="
+                                        loadingReviewGroups() || assignableReviewGroups().length === 0
+                                    "
+                                    [placeholder]="
+                                        reviewGroupRequired() ? 'Selecciona un grupo' : 'Sin grupo (se publica de inmediato)'
+                                    "
+                                    formControlName="grupoRevisionId"
+                                    [options]="reviewGroupOptions()"
+                                    [searchable]="true"
+                                    [required]="reviewGroupRequired()"
+                                    requiredErrorMessage="Selecciona un grupo revisor."
+                                    [errorMessage]="reviewGroupErrorMessage"
+                                    [disabled]="
+                                        loadingReviewGroups() || assignableReviewGroups().length === 0
+                                    "
+                                />
+                                @if (loadingReviewGroups()) {
+                                    <p class="blog-editor__hint" role="status">
+                                        Cargando grupos de revisión…
+                                    </p>
+                                } @else if (assignableReviewGroups().length === 0) {
+                                    <p class="blog-editor__hint" role="status">
+                                        No hay grupos activos con revisores. Un administrador debe crear un
+                                        grupo y asignarle revisores antes de enviar el documento.
+                                    </p>
+                                }
+                                @if (reviewGroupRequired() || reviewGroupSelected()) {
+                                    <app-input
+                                        label="Apartados afectados"
+                                        placeholder="Ej.: Alcance&#10;Responsabilidades&#10;Anexos"
+                                        formControlName="apartadosAfectados"
+                                        [multiline]="true"
+                                        [rows]="3"
+                                        [required]="reviewGroupRequired()"
+                                        hint="Escribe un apartado por línea."
+                                        [errorMessage]="sectionsErrorMessage"
+                                    />
+                                }
+                            </div>
+                        }
+
+                        @case ('visibilidad') {
+                            <p class="blog-editor__section-hint">
+                                Define quién puede acceder al contenido publicado.
+                            </p>
+                            <div class="blog-editor__distribution">
+                                <app-blog-visibility-select formControlName="visibilidad" />
+
+                                @if (supportsAudienceTarget()) {
+                                    <div class="blog-editor__audience">
+                                        <p class="blog-editor__section-hint">
+                                            El documento se entrega a usuarios que coincidan con cualquiera
+                                            de las áreas o cargos seleccionados.
+                                        </p>
+                                        @if (isEditMode) {
+                                            <app-multi-select
+                                                label="Áreas destino"
+                                                placeholder="Selecciona una o más áreas"
+                                                hint="Opcional · puedes elegir varias."
+                                                [options]="areaOptions()"
+                                                [ngModel]="destinationAreaIds()"
+                                                [ngModelOptions]="{ standalone: true }"
+                                                (ngModelChange)="destinationAreaIds.set($event)"
+                                                [disabled]="
+                                                    !canEditContent() ||
+                                                    loadingDestinations() ||
+                                                    savingDestinations() ||
+                                                    areas().length === 0
+                                                "
+                                            />
+                                            <app-multi-select
+                                                label="Cargos destino"
+                                                placeholder="Selecciona uno o más cargos"
+                                                hint="Opcional · se combina con áreas mediante OR."
+                                                [options]="cargoOptions()"
+                                                [ngModel]="destinationCargoIds()"
+                                                [ngModelOptions]="{ standalone: true }"
+                                                (ngModelChange)="destinationCargoIds.set($event)"
+                                                [disabled]="
+                                                    !canEditContent() ||
+                                                    loadingDestinations() ||
+                                                    savingDestinations() ||
+                                                    cargos().length === 0
+                                                "
+                                            />
+                                            @if (loadingDestinations()) {
+                                                <p class="blog-editor__hint" role="status">
+                                                    Cargando destinos…
+                                                </p>
+                                            }
+                                            @if (destinationsError(); as message) {
+                                                <p class="blog-editor__error" role="alert">{{ message }}</p>
+                                            }
+                                            @if (canEditContent()) {
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="outlined"
+                                                    color="secondary"
+                                                    [loading]="savingDestinations()"
+                                                    [disabled]="savingDestinations() || loadingDestinations()"
+                                                    (click)="saveDestinations()"
+                                                >
+                                                    Guardar visibilidad y destinos
+                                                </button>
+                                            }
+                                        } @else {
+                                            <app-multi-select
+                                                label="Áreas destino"
+                                                placeholder="Selecciona una o más áreas"
+                                                hint="Opcional · puedes elegir varias."
+                                                [options]="areaOptions()"
+                                                formControlName="areaDestinoIds"
+                                                [disabled]="
+                                                    loading() ||
+                                                    loadingDestinations() ||
+                                                    !!loadError() ||
+                                                    areas().length === 0
+                                                "
+                                            />
+                                            <app-multi-select
+                                                label="Cargos destino"
+                                                placeholder="Selecciona uno o más cargos"
+                                                hint="Opcional · se combina con áreas mediante OR."
+                                                [options]="cargoOptions()"
+                                                formControlName="cargoDestinoIds"
+                                                [disabled]="
+                                                    loading() ||
+                                                    loadingDestinations() ||
+                                                    !!loadError() ||
+                                                    cargos().length === 0
+                                                "
+                                            />
+                                            @if (loadingDestinations()) {
+                                                <p class="blog-editor__hint" role="status">
+                                                    Cargando destinos…
+                                                </p>
+                                            } @else if (areas().length === 0 && !loadError()) {
+                                                <p class="blog-editor__hint" role="status">
+                                                    No hay áreas activas para asignar como destino.
+                                                </p>
+                                            }
+                                            @if (openToActiveUsers()) {
+                                                <p class="blog-editor__hint">
+                                                    Sin destinos, quedará disponible para usuarios activos
+                                                    autenticados al publicarse y validarse.
+                                                </p>
+                                            } @else {
+                                                <p class="blog-editor__hint">
+                                                    Sin destinos, se aplican las reglas de visibilidad e
+                                                    invitaciones.
+                                                </p>
+                                            }
+                                        }
+                                    </div>
+                                }
+
+                                <div class="blog-editor__cover">
+                                    <app-input
+                                        label="URL de portada"
+                                        placeholder="https://…"
+                                        formControlName="portadaUrl"
+                                    />
+                                    <app-blog-media-uploader
+                                        allowedType="image"
+                                        label="Imagen de portada"
+                                        buttonText="Subir imagen"
+                                        (mediaUploaded)="onCoverMediaUploaded($event)"
+                                    />
+                                    @if (coverPreviewUrl()) {
+                                        <img
+                                            class="blog-editor__cover-preview"
+                                            [src]="coverPreviewUrl()"
+                                            alt="Vista previa de la portada"
+                                            loading="lazy"
+                                        />
+                                    }
+                                </div>
+                            </div>
+                        }
+                                        }
+                                    </div>
+                                </ng-template>
+                            </mat-tab>
+                        }
+                    </mat-tab-group>
+                </app-card>
+            </section>
+        </div>
+
+        @if (requiresValidation() && isEditMode) {
+            <app-card
+                heading="Historial de versiones"
+                description="Consulta el estado de cada versión y atiende las acciones pendientes."
+                [headingLevel]="2"
+                variant="outlined"
+                [divided]="true"
+                padding="md"
+                [collapsible]="true"
+                [(collapsed)]="versionsHistoryCollapsed"
+            >
+                @if (versionsAwaitingAction() > 0) {
+                    <app-badge appCardHeaderActions variant="tonal" color="warning" icon="pending_actions">
+                        {{ versionsAwaitingAction() }}
+                        {{ versionsAwaitingAction() === 1 ? 'acción pendiente' : 'acciones pendientes' }}
+                    </app-badge>
+                } @else if (versions().length > 0) {
+                    <app-badge appCardHeaderActions variant="tonal" color="neutral">
+                        {{ versions().length }} {{ versions().length === 1 ? 'versión' : 'versiones' }}
+                    </app-badge>
+                }
+
+                @if (versions().length === 0) {
+                    <p class="blog-editor__hint">No hay versiones anteriores para mostrar.</p>
+                } @else {
+                    <ol class="blog-editor__versions">
+                        @for (version of versions(); track version.id) {
+                            <li
+                                class="blog-editor__version"
+                                [class.blog-editor__version--actionable]="versionNeedsAction(version)"
+                            >
+                                <header class="blog-editor__version-header">
+                                    <div class="blog-editor__version-title">
+                                        <h3>{{ versionName(version) }}</h3>
+                                        <app-badge variant="tonal" [color]="stateColor(version)">{{
+                                            stateLabel(version)
+                                        }}</app-badge>
+                                    </div>
+                                    @if (version.revisores.length > 0) {
+                                        <span class="blog-editor__hint">{{ reviewerProgress(version) }}</span>
+                                    }
+                                </header>
+
+                                <dl class="blog-editor__version-details">
+                                    <div>
+                                        <dt>Grupo revisor</dt>
+                                        <dd>{{ version.grupoNombre || 'Sin grupo' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Apartados afectados</dt>
+                                        <dd>
+                                            @if (version.apartadosAfectados.length > 0) {
+                                                <ul class="blog-editor__chips">
+                                                    @for (section of version.apartadosAfectados; track section) {
+                                                        <li>{{ section }}</li>
+                                                    }
+                                                </ul>
+                                            } @else {
+                                                No especificados
+                                            }
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                @if (version.revisores.length > 0) {
+                                    <ul class="blog-editor__reviewers" aria-label="Revisores">
+                                        @for (reviewer of version.revisores; track reviewer.usuarioId) {
+                                            <li [class.blog-editor__reviewer--done]="reviewer.validadoEn">
+                                                <mat-icon aria-hidden="true">{{
+                                                    reviewer.validadoEn ? 'check_circle' : 'schedule'
+                                                }}</mat-icon>
+                                                <span>{{ users.name(reviewer.usuarioId) }}</span>
+                                                @if (reviewer.validadoEn) {
+                                                    <time [attr.datetime]="reviewer.validadoEn">
+                                                        Validó el {{ reviewer.validadoEn | date: 'medium' }}
+                                                    </time>
+                                                } @else {
+                                                    <span class="blog-editor__reviewer-state">Pendiente</span>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+
+                                @if (
+                                    canReviewVersion(version) ||
+                                    canPublishVersion(version) ||
+                                    canReactivateVersion(version)
+                                ) {
+                                    <div class="blog-editor__version-actions">
+                                        <p class="blog-editor__hint">
+                                            @if (canReviewVersion(version)) {
+                                                Tienes esta versión asignada para revisión.
+                                            } @else if (canPublishVersion(version)) {
+                                                Ya fue validada. Publícala para que sea la versión vigente.
+                                            } @else if (hasUnsavedChanges()) {
+                                                Guarda tus cambios antes de reactivar esta versión.
+                                            } @else {
+                                                Su contenido reemplazará al de la versión vigente.
+                                            }
+                                        </p>
+                                        @if (canReviewVersion(version)) {
+                                            <a
+                                                appButton
+                                                variant="filled"
+                                                color="primary"
+                                                [routerLink]="versionReviewLink(version)"
+                                            >
+                                                Revisar y validar
+                                            </a>
+                                        }
+                                        @if (canPublishVersion(version)) {
+                                            <button
+                                                appButton
+                                                type="button"
+                                                variant="filled"
+                                                color="primary"
+                                                [loading]="publishingVersionId() === version.id"
+                                                [disabled]="publishingVersionId() !== null"
+                                                (click)="publishVersion(version)"
+                                            >
+                                                Publicar versión
+                                            </button>
+                                        }
+                                        @if (canReactivateVersion(version)) {
+                                            <button
+                                                appButton
+                                                type="button"
+                                                variant="outlined"
+                                                color="secondary"
+                                                [loading]="reactivatingVersionId() === version.id"
+                                                [disabled]="reactivatingVersionId() !== null || hasUnsavedChanges()"
+                                                (click)="reactivateVersion(version)"
+                                            >
+                                                Reactivar versión
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </app-card>
+        }
+
+        @if (isEditMode && canViewVisits()) {
+            <app-card
+                heading="Vistas"
+                description="Cuántas veces se ha leído este contenido."
+                [headingLevel]="2"
+                variant="outlined"
+                [divided]="true"
+                padding="md"
+                [collapsible]="true"
+                [(collapsed)]="visitsCollapsed"
+            >
+                @if (loadingVisits()) {
+                    <p class="blog-editor__hint" role="status">Cargando vistas…</p>
+                } @else if (visitsError()) {
+                    <p class="blog-editor__error" role="alert">{{ visitsError() }}</p>
+                } @else if (visits(); as summary) {
+                    <div class="blog-editor__visits-summary">
+                        <app-badge variant="tonal" color="primary" icon="visibility">
+                            {{ summary.totalVistas }}
+                            {{ summary.totalVistas === 1 ? 'vista' : 'vistas' }} en total
+                        </app-badge>
+                        @if (summary.vistasAnonimas > 0) {
+                            <app-badge variant="tonal" color="neutral"
+                                >{{ summary.vistasAnonimas }} anónimas</app-badge
+                            >
+                        }
+                    </div>
+
+                    @if (canViewVisitDetail()) {
+                        @if (summary.vistas.length === 0) {
+                            <p class="blog-editor__hint">Aún no hay lectores identificados.</p>
+                        } @else {
+                            <ul class="blog-editor__visit-list">
+                                @for (visit of summary.vistas; track visit.usuarioId) {
+                                    <li>
+                                        <span>{{ users.name(visit.usuarioId) }}</span>
+                                        <span
+                                            >{{ visit.veces }}
+                                            {{ visit.veces === 1 ? 'vez' : 'veces' }}</span
+                                        >
+                                        <span class="blog-editor__hint">
+                                            Primera: {{ visit.primeraVez | date: 'medium' }} ·
+                                            Última:
+                                            {{ visit.ultimaVez | date: 'medium' }}
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                }
+            </app-card>
+        }
+
+        @if (isEditMode && showAcuses()) {
+            <app-card
+                heading="Acuses de enterado"
+                description="Quiénes ya confirmaron haber leído esta circular."
+                [headingLevel]="2"
+                variant="outlined"
+                [divided]="true"
+                padding="md"
+                [collapsible]="true"
+                [(collapsed)]="acusesCollapsed"
+            >
+                @if (loadingAcuses()) {
+                    <p class="blog-editor__hint" role="status">Cargando acuses…</p>
+                } @else if (acusesError()) {
+                    <p class="blog-editor__error" role="alert">{{ acusesError() }}</p>
+                } @else if (acuses(); as list) {
+                    @if (list.length === 0) {
+                        <p class="blog-editor__hint">Nadie ha confirmado todavía.</p>
+                    } @else {
+                        <ul class="blog-editor__visit-list">
+                            @for (acuse of list; track acuse.usuarioId) {
+                                <li>
+                                    <span>{{ users.name(acuse.usuarioId) }}</span>
+                                    <span class="blog-editor__hint">
+                                        Enterado: {{ acuse.enteradoEn | date: 'medium' }}
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            </app-card>
+        }
+
+        <footer class="blog-editor__actions">
+            <p class="blog-editor__hint" role="status">
+                {{
+                    saveHint() ||
+                        (willPublishImmediately()
+                            ? 'Sin grupo revisor, se publica de inmediato al guardar.'
+                            : requiresValidation()
+                              ? 'Guarda un borrador para seguir después, o envíalo a validación cuando esté listo.'
+                              : 'Los cambios se guardan automáticamente.')
+                }}
+            </p>
+            <div class="blog-editor__action-buttons">
+            @if (requiresValidation()) {
+                <button
+                    appButton
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    [disabled]="
+                        saving() ||
+                        loading() ||
+                        loadingDestinations() ||
+                        loadingReviewGroups() ||
+                        !!loadError() ||
+                        !canEditContent()
+                    "
+                    (click)="saveDraft(true, true)"
+                >
+                    Guardar borrador
+                </button>
+            }
+            <button
+                appButton
+                type="submit"
+                variant="filled"
+                color="primary"
+                [loading]="saving()"
+                [disabled]="
+                    saving() ||
+                    loading() ||
+                    loadingDestinations() ||
+                    loadingReviewGroups() ||
+                    !!loadError() ||
+                    !canEditContent()
+                "
+            >
+                {{
+                    willPublishImmediately()
+                        ? isEditMode
+                            ? 'Guardar cambios'
+                            : 'Publicar circular'
+                        : requiresValidation()
+                          ? isEditMode && !draftVersion()
+                              ? 'Enviar nueva versión'
+                              : 'Enviar a validación'
+                          : 'Guardar borrador'
+                }}
+            </button>
+            </div>
+        </footer>
+    </form>
+</main>

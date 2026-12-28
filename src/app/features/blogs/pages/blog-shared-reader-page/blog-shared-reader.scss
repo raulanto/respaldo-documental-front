@@ -1,0 +1,15 @@
+.blog-shared-reader {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 60vh;
+  color: var(--mat-sys-on-surface);
+}
+
+.blog-shared-reader__message,
+.blog-shared-reader__loading {
+  max-width: 48rem;
+  margin: 4rem auto;
+  padding: 1.5rem;
+  text-align: center;
+}

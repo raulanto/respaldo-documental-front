@@ -1,0 +1,46 @@
+<div class="proyecto-shared-reader">
+  @if (notFound()) {
+    <section class="proyecto-shared-reader__message" role="alert">
+      <h1>Enlace no válido o expirado</h1>
+      <p>No se pudo abrir el proyecto compartido.</p>
+    </section>
+  } @else if (proyecto(); as p) {
+    <header class="proyecto-shared-reader__header">
+      <h1>{{ p.nombre }}</h1>
+      @if (p.descripcion) {
+        <p class="proyecto-shared-reader__description">{{ p.descripcion }}</p>
+      }
+    </header>
+
+    @if (p.documentos.length === 0) {
+      <p class="proyecto-shared-reader__status">Este proyecto no tiene documentos disponibles.</p>
+    } @else {
+      <div class="proyecto-shared-reader__documents">
+        @for (doc of p.documentos; track doc.blogId) {
+          <article class="proyecto-shared-reader__document" [id]="'documento-' + doc.blogId">
+            <header class="proyecto-shared-reader__document-header">
+              <h2>{{ doc.titulo }}</h2>
+              <span class="proyecto-shared-reader__document-category">{{ categoryLabel(doc.categoria) }}</span>
+            </header>
+            @if (doc.descripcion) {
+              <p class="proyecto-shared-reader__document-description">{{ doc.descripcion }}</p>
+            }
+            @if (doc.contenidoPdfUrl; as pdfUrl) {
+              <a class="proyecto-shared-reader__pdf-link" [href]="pdfUrl" target="_blank" rel="noopener noreferrer">
+                Abrir PDF en una pestaña nueva
+              </a>
+            } @else {
+              <div class="proyecto-shared-reader__content" [innerHTML]="html(doc.contenidoHtml)"></div>
+            }
+          </article>
+        }
+      </div>
+    }
+  } @else if (needsCode()) {
+    <app-blog-code-gate [loading]="loading()" [errorMessage]="codeError()" (codeSubmitted)="submitCode($event)" />
+  } @else if (loading()) {
+    <p class="proyecto-shared-reader__status" role="status">Cargando proyecto…</p>
+  } @else if (codeError(); as message) {
+    <p class="proyecto-shared-reader__message" role="alert">{{ message }}</p>
+  }
+</div>

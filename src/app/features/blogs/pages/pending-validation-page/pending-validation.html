@@ -1,0 +1,129 @@
+<main class="pending-validation">
+    <header class="pending-validation__header">
+        <div>
+            <p class="pending-validation__eyebrow">Flujo documental</p>
+            <h1>Documentos pendientes de validación</h1>
+            <p>Revisa el contenido antes de validarlo para publicación.</p>
+        </div>
+        <button
+            appButton
+            type="button"
+            variant="outlined"
+            color="secondary"
+            [loading]="loading()"
+            (click)="loadQueue()"
+        >
+            Actualizar
+        </button>
+    </header>
+
+    @if (errorMessage(); as message) {
+        <section class="pending-validation__state" role="alert">
+            <p>{{ message }}</p>
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                (click)="loadQueue()"
+            >
+                Reintentar
+            </button>
+        </section>
+    } @else if (loading() && versions().length === 0) {
+        <p class="pending-validation__state" role="status">Cargando documentos pendientes…</p>
+    } @else if (versions().length === 0) {
+        <section class="pending-validation__state">
+            <h2>No hay versiones pendientes</h2>
+            <p>Las versiones asignadas a tu grupo de revisión aparecerán aquí.</p>
+        </section>
+    } @else {
+        <div class="pending-validation__table-wrap">
+            <table>
+                <caption>
+                    Documentos pendientes de validación
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Documento</th>
+                        <th scope="col">Versión</th>
+                        <th scope="col">Estado de revisión</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (version of versions(); track version.id) {
+                        <tr>
+                            <th scope="row">
+                                <div class="pending-validation__document">
+                                    @if (version.portadaUrl; as coverUrl) {
+                                        <img
+                                            class="pending-validation__cover"
+                                            [src]="coverUrl"
+                                            alt=""
+                                            loading="lazy"
+                                        />
+                                    } @else {
+                                        <span
+                                            class="pending-validation__cover pending-validation__cover--empty"
+                                            aria-hidden="true"
+                                        ></span>
+                                    }
+                                    <span>{{ version.titulo }}</span>
+                                </div>
+                            </th>
+                            <td>{{ versionName(version) }}</td>
+                            <td>
+                                <div class="pending-validation__status">
+                                    <app-badge [color]="stateColor(version)">{{
+                                        stateLabel(version)
+                                    }}</app-badge>
+                                    <span>{{ reviewerProgress(version) }}</span>
+                                    @if (hasCurrentUserValidated(version)) {
+                                        <app-badge color="success">Ya validaste</app-badge>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <a
+                                    appButton
+                                    variant="text"
+                                    color="primary"
+                                    [routerLink]="[version.blogId, 'versiones', version.id]"
+                                    [attr.aria-label]="'Abrir y validar ' + version.titulo"
+                                >
+                                    {{ hasCurrentUserValidated(version) ? 'Ver documento' : 'Abrir y validar' }}
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="pending-validation__pagination" aria-label="Paginación de documentos">
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                [disabled]="page() <= 1 || loading()"
+                (click)="previousPage()"
+            >
+                Anterior
+            </button>
+            <span aria-live="polite">Página {{ page() }} de {{ totalPages() }}</span>
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                [disabled]="page() >= totalPages() || loading()"
+                (click)="nextPage()"
+            >
+                Siguiente
+            </button>
+        </nav>
+    }
+
+</main>

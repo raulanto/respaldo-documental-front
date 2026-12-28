@@ -1,0 +1,758 @@
+<main class="template-settings">
+  <app-page-header
+    title="Plantillas de documento"
+    description="Diseña cómo se ven los blogs y documentos. Cada cambio se refleja al instante en la vista previa."
+    variant="outlined"
+    density="compact"
+  />
+
+  @if (listError()) {
+    <div class="template-settings__error" role="alert">
+      <span>{{ listError() }}</span>
+      <button appButton type="button" variant="text" color="secondary" size="sm" (click)="reloadTemplates()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- ---------- Plantilla en edición ---------- -->
+  <section class="template-settings__picker" aria-label="Plantilla en edición">
+    <app-select
+      class="template-settings__picker-select"
+      label="Plantilla"
+      size="sm"
+      [options]="templateOptions()"
+      [searchable]="templates().length > 6"
+      [disabled]="loading()"
+      [hint]="loading() ? 'Cargando plantillas…' : null"
+      [ngModel]="editingId() ?? newTemplateValue"
+      (ngModelChange)="selectTemplate($event)"
+    />
+    <div class="template-settings__picker-actions">
+      <button appButton type="button" variant="tonal" color="primary" size="sm" icon="add" (click)="requestNewTemplate()">
+        Nueva
+      </button>
+      @if (editingTemplate(); as current) {
+        <button
+          appButton
+          type="button"
+          variant="text"
+          color="error"
+          size="sm"
+          icon="delete_outline"
+          [attr.aria-label]="'Eliminar la plantilla ' + current.nombre"
+          (click)="deleteTemplate(current)"
+        >
+          Eliminar
+        </button>
+      }
+    </div>
+  </section>
+
+  <div class="template-settings__layout">
+    <!-- ---------- Configuración ---------- -->
+    <section class="template-settings__editor" aria-label="Configuración de la plantilla">
+      <div class="template-settings__editor-head">
+        <app-input
+          label="Nombre de la plantilla"
+          size="sm"
+          [required]="true"
+          [ngModel]="nombre()"
+          (ngModelChange)="nombre.set($event)"
+          [errorMessage]="nameError()"
+        />
+
+        <div
+          class="template-settings__tabs"
+          role="tablist"
+          aria-label="Grupos de configuración"
+          (keydown)="onTabKeydown($event)"
+        >
+          @for (tab of tabs; track tab.key) {
+            <button
+              type="button"
+              role="tab"
+              class="template-settings__tab"
+              [id]="'template-tab-' + tab.key"
+              [attr.aria-selected]="activeTab() === tab.key"
+              [attr.aria-controls]="'template-panel-' + tab.key"
+              [tabindex]="activeTab() === tab.key ? 0 : -1"
+              (click)="selectTab(tab.key)"
+            >
+              <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>
+              <span>{{ tab.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div
+        class="template-settings__panel"
+        role="tabpanel"
+        tabindex="0"
+        [id]="'template-panel-' + activeTab()"
+        [attr.aria-labelledby]="'template-tab-' + activeTab()"
+      >
+        @switch (activeTab()) {
+          <!-- General -->
+          @case ('general') {
+            <fieldset class="template-settings__group">
+              <legend>Estilos predefinidos</legend>
+              <p class="template-settings__hint">
+                Parte de una variante ya armada y ajusta lo que necesites. Reemplaza toda la configuración actual.
+              </p>
+              <ul class="template-settings__presets">
+                @for (preset of presets; track preset.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="template-settings__preset"
+                      [class.template-settings__preset--active]="activePresetId() === preset.id"
+                      [attr.aria-pressed]="activePresetId() === preset.id"
+                      (click)="applyPreset(preset)"
+                    >
+                      <span
+                        class="template-settings__preset-swatch"
+                        aria-hidden="true"
+                        [style.background]="preset.muestra[0]"
+                        [style.color]="preset.muestra[1]"
+                        [style.border-color]="preset.muestra[2]"
+                      >
+                        <span [style.background]="preset.muestra[2]"></span>
+                        Aa
+                      </span>
+                      <span class="template-settings__preset-text">
+                        <strong>{{ preset.nombre }}</strong>
+                        <span>{{ preset.descripcion }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </fieldset>
+
+            <fieldset class="template-settings__group">
+              <legend>Índice de contenidos</legend>
+              <app-slide-toggle [ngModel]="mostrarIndice()" (ngModelChange)="mostrarIndice.set($event)">
+                Mostrar índice ("En este artículo")
+              </app-slide-toggle>
+              @if (mostrarIndice()) {
+                <app-button-toggle
+                  label="Posición del índice"
+                  [options]="tocPositionOptions"
+                  [ngModel]="tocPosition()"
+                  (ngModelChange)="tocPosition.set($event)"
+                />
+              }
+            </fieldset>
+          }
+
+          <!-- Tipografía -->
+          @case ('tipografia') {
+            <fieldset class="template-settings__group">
+              <legend>Fuentes</legend>
+              <p class="template-settings__hint">Una fuente distinta para título, subtítulos y el cuerpo del texto.</p>
+              @for (role of fontRoleKeys; track role.key) {
+                <app-select
+                  [label]="role.label"
+                  [options]="fontFamilyOptions"
+                  [ngModel]="fuentes()[role.key]"
+                  (ngModelChange)="updateFont(role.key, $event)"
+                />
+              }
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Texto del contenido</legend>
+              <app-slider
+                label="Tamaño del texto"
+                [min]="0.8"
+                [max]="1.4"
+                [step]="0.05"
+                [format]="remFormat"
+                [ngModel]="paragraphFontSize()"
+                (ngModelChange)="paragraphFontSize.set($event)"
+              />
+              <app-button-toggle
+                label="Alineación del contenido"
+                hint="Aplica a párrafos, listas, títulos y citas. Las alineaciones puestas a mano en el editor se respetan."
+                [options]="contentAlignOptions"
+                [fullWidth]="true"
+                [ngModel]="alineacionContenido()"
+                (ngModelChange)="alineacionContenido.set($event)"
+              />
+            </fieldset>
+          }
+
+          <!-- Títulos -->
+          @case ('titulos') {
+            <fieldset class="template-settings__group">
+              <legend>Tamaño por nivel</legend>
+              @for (level of headingLevels; track level.key) {
+                <app-slider
+                  [label]="level.label"
+                  [min]="0.75"
+                  [max]="4"
+                  [step]="0.05"
+                  [format]="remFormat"
+                  [ngModel]="headings()[level.key]"
+                  (ngModelChange)="updateHeadingSize(level.key, $event)"
+                />
+              }
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Estilo por nivel</legend>
+              <p class="template-settings__hint">
+                Elige un nivel y ajusta su grosor, mayúsculas, decoración, alineación y cursiva.
+              </p>
+              <app-button-toggle
+                label="Nivel"
+                size="sm"
+                [fullWidth]="true"
+                [options]="headingLevelOptions"
+                [ngModel]="editingHeadingLevel()"
+                (ngModelChange)="editingHeadingLevel.set($event)"
+              />
+              @if (editingHeadingLevelStyle(); as level) {
+                <div class="template-settings__level" [attr.aria-label]="'Estilo de ' + editingHeadingLevelLabel()">
+                  <div class="template-settings__grid">
+                    <app-select
+                      label="Grosor de fuente"
+                      [options]="headingWeightOptions"
+                      [ngModel]="level.pesoFuente"
+                      (ngModelChange)="updateHeadingLevel('pesoFuente', $event)"
+                    />
+                    <app-select
+                      label="Mayúsculas"
+                      [options]="textTransformOptions"
+                      [ngModel]="level.transformacion"
+                      (ngModelChange)="updateHeadingLevel('transformacion', $event)"
+                    />
+                    <app-select
+                      label="Decoración"
+                      [options]="headingDecorationOptions"
+                      [ngModel]="level.decoracion"
+                      (ngModelChange)="updateHeadingLevel('decoracion', $event)"
+                    />
+                  </div>
+                  <app-button-toggle
+                    label="Alineación"
+                    [fullWidth]="true"
+                    [options]="headingAlignOptions"
+                    [ngModel]="level.alineacion"
+                    (ngModelChange)="updateHeadingLevel('alineacion', $event)"
+                  />
+                  <app-slide-toggle [ngModel]="level.cursiva" (ngModelChange)="updateHeadingLevel('cursiva', $event)">
+                    Cursiva
+                  </app-slide-toggle>
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="secondary"
+                    size="sm"
+                    icon="content_copy"
+                    class="template-settings__level-copy"
+                    (click)="applyHeadingLevelToAll()"
+                  >
+                    Aplicar este estilo a todos los niveles
+                  </button>
+                </div>
+              }
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Numeración</legend>
+              <app-slide-toggle
+                [ngModel]="estiloTitulos().numeracion"
+                (ngModelChange)="updateHeadingStyle('numeracion', $event)"
+              >
+                Numerar secciones automáticamente (Título 2 y 3: 1., 1.1, …)
+              </app-slide-toggle>
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Espaciado de títulos</legend>
+              <app-slider
+                label="Interlineado"
+                [min]="1"
+                [max]="1.8"
+                [step]="0.05"
+                [format]="ratioFormat"
+                [ngModel]="estiloTitulos().alturaLinea"
+                (ngModelChange)="updateHeadingStyle('alturaLinea', $event)"
+              />
+              <app-slider
+                label="Espaciado entre letras"
+                [min]="-0.05"
+                [max]="0.2"
+                [step]="0.01"
+                [format]="emFormat"
+                [ngModel]="estiloTitulos().espaciadoLetras"
+                (ngModelChange)="updateHeadingStyle('espaciadoLetras', $event)"
+              />
+              <app-slider
+                label="Margen superior"
+                [min]="0"
+                [max]="3"
+                [step]="0.05"
+                [format]="emFormat"
+                [ngModel]="estiloTitulos().margenSuperior"
+                (ngModelChange)="updateHeadingStyle('margenSuperior', $event)"
+              />
+              <app-slider
+                label="Margen inferior"
+                [min]="0"
+                [max]="1.5"
+                [step]="0.05"
+                [format]="emFormat"
+                [ngModel]="estiloTitulos().margenInferior"
+                (ngModelChange)="updateHeadingStyle('margenInferior', $event)"
+              />
+            </fieldset>
+          }
+
+          <!-- Colores -->
+          @case ('colores') {
+            <div class="template-settings__mode-note">
+              <mat-icon aria-hidden="true">{{ colorMode() === 'oscuro' ? 'dark_mode' : 'light_mode' }}</mat-icon>
+              <span>
+                Editando colores del <strong>{{ colorMode() === 'oscuro' ? 'modo oscuro' : 'modo claro' }}</strong>.
+                Cambia de modo para editar la otra variante.
+              </span>
+              <app-button-toggle
+                size="sm"
+                [options]="colorModeOptions"
+                [ngModel]="colorMode()"
+                (ngModelChange)="colorMode.set($event)"
+              />
+            </div>
+            <fieldset class="template-settings__group">
+              <legend>Colores generales</legend>
+              <div class="template-settings__colors">
+                @for (color of colorKeys; track color.key) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      colorRow;
+                      context: { label: color.label, value: activeColors()[color.key], key: color.key, kind: 'general' }
+                    "
+                  />
+                }
+              </div>
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Color de títulos por nivel</legend>
+              <div class="template-settings__colors">
+                @for (level of headingLevels; track level.key) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      colorRow;
+                      context: { label: level.label, value: activeHeadingColors()[level.key], key: level.key, kind: 'heading' }
+                    "
+                  />
+                }
+              </div>
+            </fieldset>
+          }
+
+          <!-- Tablas y citas -->
+          @case ('tablas') {
+            <fieldset class="template-settings__group">
+              <legend>Tablas</legend>
+              <div class="template-settings__grid">
+                <app-select
+                  label="Estilo de tabla"
+                  [options]="tableStyleOptions"
+                  [ngModel]="tabla().estilo"
+                  (ngModelChange)="updateTable('estilo', $event)"
+                />
+                <app-select
+                  label="Alineación del encabezado"
+                  [options]="textAlignOptions"
+                  [ngModel]="tabla().encabezadoAlineacion"
+                  (ngModelChange)="updateTable('encabezadoAlineacion', $event)"
+                />
+                <app-select
+                  label="Mayúsculas del encabezado"
+                  [options]="textTransformOptions"
+                  [ngModel]="tabla().encabezadoTransformacion"
+                  (ngModelChange)="updateTable('encabezadoTransformacion', $event)"
+                />
+              </div>
+              <app-button-toggle
+                label="Densidad de celdas"
+                [options]="densityOptions"
+                [ngModel]="tabla().densidad"
+                (ngModelChange)="updateTable('densidad', $event)"
+              />
+              <app-slider
+                label="Tamaño de fuente"
+                [min]="0.7"
+                [max]="1.2"
+                [step]="0.05"
+                [format]="remFormat"
+                [ngModel]="tabla().tamanoFuente"
+                (ngModelChange)="updateTable('tamanoFuente', $event)"
+              />
+              <app-slider
+                label="Grosor de borde"
+                [min]="0"
+                [max]="4"
+                [step]="1"
+                [format]="pxFormat"
+                [ngModel]="tabla().grosorBorde"
+                (ngModelChange)="updateTable('grosorBorde', $event)"
+              />
+              <app-slider
+                label="Redondeo de esquinas"
+                [min]="0"
+                [max]="1.5"
+                [step]="0.05"
+                [format]="remFormat"
+                [ngModel]="tabla().radioBorde"
+                (ngModelChange)="updateTable('radioBorde', $event)"
+              />
+              <app-slide-toggle [ngModel]="tabla().anchoCompleto" (ngModelChange)="updateTable('anchoCompleto', $event)">
+                Ocupar todo el ancho
+              </app-slide-toggle>
+              <app-slide-toggle [ngModel]="tabla().resaltarFila" (ngModelChange)="updateTable('resaltarFila', $event)">
+                Resaltar fila al pasar el cursor
+              </app-slide-toggle>
+              <app-slide-toggle
+                [ngModel]="tabla().encabezadoNegrita"
+                (ngModelChange)="updateTable('encabezadoNegrita', $event)"
+              >
+                Encabezado en negrita
+              </app-slide-toggle>
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Colores de tabla ({{ colorMode() === 'oscuro' ? 'modo oscuro' : 'modo claro' }})</legend>
+              <div class="template-settings__colors">
+                @for (color of tableColorKeys; track color.key) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      colorRow;
+                      context: { label: color.label, value: activeColors()[color.key], key: color.key, kind: 'general' }
+                    "
+                  />
+                }
+              </div>
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Citas</legend>
+              <app-select
+                label="Estilo de cita"
+                [options]="quoteStyleOptions"
+                [ngModel]="citas().estilo"
+                (ngModelChange)="updateQuote('estilo', $event)"
+              />
+              <app-slide-toggle [ngModel]="citas().cursiva" (ngModelChange)="updateQuote('cursiva', $event)">
+                Texto en cursiva
+              </app-slide-toggle>
+            </fieldset>
+          }
+
+          <!-- Espaciado -->
+          @case ('espaciado') {
+            <fieldset class="template-settings__group">
+              <legend>Nivel de compactación</legend>
+              <p class="template-settings__hint">
+                Ajusta todo de golpe (texto, listas, bloques, títulos y tablas) y después afina cada valor.
+              </p>
+              <app-button-toggle
+                [options]="densityOptions"
+                [fullWidth]="true"
+                [ngModel]="densidad()"
+                (ngModelChange)="applyDensityLevel($event)"
+              />
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Texto</legend>
+              <app-slider
+                label="Interlineado"
+                [min]="1.2"
+                [max]="2.4"
+                [step]="0.05"
+                [format]="ratioFormat"
+                [ngModel]="espaciado().interlineado"
+                (ngModelChange)="updateSpacing('interlineado', $event)"
+              />
+              <app-slider
+                label="Espacio entre párrafos"
+                [min]="0"
+                [max]="3"
+                [step]="0.1"
+                [format]="emFormat"
+                [ngModel]="espaciado().espacioParrafo"
+                (ngModelChange)="updateSpacing('espacioParrafo', $event)"
+              />
+              <app-slider
+                label="Ancho del contenido"
+                [min]="30"
+                [max]="80"
+                [step]="1"
+                [format]="remFormat"
+                [ngModel]="espaciado().anchoContenido"
+                (ngModelChange)="updateSpacing('anchoContenido', $event)"
+              />
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Listas y bloques</legend>
+              <app-slider
+                label="Espacio entre bloques (listas, tablas, citas)"
+                [min]="0"
+                [max]="3"
+                [step]="0.1"
+                [format]="emFormat"
+                [ngModel]="espaciado().espacioBloques"
+                (ngModelChange)="updateSpacing('espacioBloques', $event)"
+              />
+              <app-slider
+                label="Espacio entre elementos de lista"
+                [min]="0"
+                [max]="1"
+                [step]="0.05"
+                [format]="emFormat"
+                [ngModel]="espaciado().espacioListas"
+                (ngModelChange)="updateSpacing('espacioListas', $event)"
+              />
+              <app-slider
+                label="Sangría de listas"
+                [min]="0.5"
+                [max]="3"
+                [step]="0.1"
+                [format]="emFormat"
+                [ngModel]="espaciado().sangriaListas"
+                (ngModelChange)="updateSpacing('sangriaListas', $event)"
+              />
+            </fieldset>
+          }
+
+          <!-- Encabezado -->
+          @case ('encabezado') {
+            <fieldset class="template-settings__group">
+              <legend>Estilo del encabezado</legend>
+              <app-select
+                label="Estilo"
+                [options]="headerStyleOptions"
+                [ngModel]="headerStyle()"
+                (ngModelChange)="headerStyle.set($event)"
+              />
+            </fieldset>
+            <fieldset class="template-settings__group">
+              <legend>Datos visibles</legend>
+              @for (field of headerFieldKeys; track field.key) {
+                <app-slide-toggle
+                  [ngModel]="encabezado()[field.key]"
+                  (ngModelChange)="toggleHeaderField(field.key, $event)"
+                >
+                  {{ field.label }}
+                </app-slide-toggle>
+              }
+              @if (encabezado().estado) {
+                <app-select
+                  label="Estilo del estado del documento"
+                  hint="Aprobación, versión y grupo revisor."
+                  [options]="estadoStyleOptions"
+                  [ngModel]="estadoStyle()"
+                  (ngModelChange)="estadoStyle.set($event)"
+                />
+              }
+            </fieldset>
+          }
+
+          <!-- Visor de PDF -->
+          @case ('pdf') {
+            <fieldset class="template-settings__group">
+              <legend>Visor de PDF</legend>
+              <p class="template-settings__hint">
+                Solo aplica a documentos con un PDF adjunto como contenido (p. ej. Circulares) en
+                vez de Markdown.
+              </p>
+              <app-select
+                label="Contenido que se muestra primero"
+                hint="Con Markdown y PDF a la vez, cuál se ve al entrar. Quien lee puede cambiar de pestaña."
+                [options]="pdfContentPriorityOptions"
+                [ngModel]="pdfViewer().contenidoInicial"
+                (ngModelChange)="togglePdfViewerField('contenidoInicial', $event)"
+              />
+
+              <!-- Fuera de las opciones del visor: no es un botón más, es el índice (marcadores)
+                   que trae el propio PDF, si lo tiene. Por eso no depende de la barra de herramientas. -->
+              <app-slide-toggle
+                [ngModel]="pdfViewer().mostrarIndice"
+                (ngModelChange)="togglePdfViewerField('mostrarIndice', $event)"
+              >
+                Mostrar índice del PDF
+              </app-slide-toggle>
+              <p class="template-settings__hint">
+                Índice extraído del propio documento (marcadores); solo aparece cuando el PDF
+                trae uno. Independiente de la barra de herramientas y del resto de opciones.
+              </p>
+
+              @for (field of pdfViewerFieldKeys; track field.key) {
+                <app-slide-toggle
+                  [ngModel]="pdfViewer()[field.key]"
+                  [disabled]="field.key !== 'mostrarBarraHerramientas' && !pdfViewer().mostrarBarraHerramientas"
+                  (ngModelChange)="togglePdfViewerField(field.key, $event)"
+                >
+                  {{ field.label }}
+                </app-slide-toggle>
+                @if (field.hint) {
+                  <p class="template-settings__hint">{{ field.hint }}</p>
+                }
+              }
+              <app-select
+                label="Zoom inicial"
+                hint="Con qué acercamiento abre el documento (independiente de los controles de zoom)."
+                [options]="pdfZoomOptions"
+                [ngModel]="pdfViewer().zoomInicial"
+                (ngModelChange)="togglePdfViewerField('zoomInicial', $event)"
+              />
+            </fieldset>
+          }
+
+          <!-- Avanzado -->
+          @case ('avanzado') {
+            <fieldset class="template-settings__group">
+              <legend>JSON que se envía al guardar</legend>
+              <div class="template-settings__json-actions">
+                <code>
+                  {{ editingId() === null ? 'POST /api/blogs/plantillas' : 'PUT /api/blogs/plantillas/' + editingId() }}
+                </code>
+                <button appButton type="button" variant="text" color="secondary" size="sm" icon="content_copy"
+                  (click)="copyRequestJson()">
+                  Copiar JSON
+                </button>
+              </div>
+              <pre class="template-settings__json"><code>{{ requestJson() }}</code></pre>
+            </fieldset>
+          }
+        }
+      </div>
+
+      @if (formError(); as message) {
+        <p class="template-settings__error template-settings__error--inline" role="alert">{{ message }}</p>
+      }
+
+      <footer class="template-settings__actions">
+        <span class="template-settings__status" role="status">
+          @if (saving()) {
+            Guardando…
+          } @else if (isDirty()) {
+            <span class="template-settings__dot" aria-hidden="true"></span>
+            Cambios sin guardar
+          } @else if (editingId() !== null) {
+            <mat-icon aria-hidden="true">check_circle</mat-icon>
+            Todo guardado
+          }
+        </span>
+        <button
+          appButton
+          type="button"
+          variant="text"
+          color="secondary"
+          [disabled]="!isDirty() || saving()"
+          (click)="discardChanges()"
+        >
+          Descartar
+        </button>
+        <button
+          appButton
+          type="button"
+          variant="filled"
+          color="primary"
+          [loading]="saving()"
+          [disabled]="saving() || (!isDirty() && editingId() !== null)"
+          (click)="save()"
+        >
+          {{ editingId() === null ? 'Crear plantilla' : 'Guardar cambios' }}
+        </button>
+      </footer>
+    </section>
+
+    <!-- ---------- Vista previa (fija mientras se configura) ---------- -->
+    <section
+      class="template-settings__preview"
+      [class.template-settings__preview--collapsed]="!previewOpen()"
+      aria-labelledby="template-preview-heading"
+    >
+      <header class="template-settings__preview-head">
+        <h2 id="template-preview-heading">Vista previa</h2>
+        <app-button-toggle
+          size="sm"
+          [options]="colorModeOptions"
+          [ngModel]="colorMode()"
+          (ngModelChange)="colorMode.set($event)"
+        />
+        <button
+          appButton
+          type="button"
+          variant="text"
+          color="secondary"
+          size="sm"
+          class="template-settings__preview-toggle"
+          [icon]="previewOpen() ? 'expand_less' : 'expand_more'"
+          [attr.aria-expanded]="previewOpen()"
+          aria-controls="template-preview-surface"
+          (click)="previewOpen.set(!previewOpen())"
+        >
+          {{ previewOpen() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+      </header>
+
+      <div
+        #previewScroller
+        id="template-preview-surface"
+        class="template-settings__preview-scroller"
+        tabindex="0"
+        aria-label="Documento de muestra con la plantilla aplicada"
+      >
+        <div class="template-settings__preview-surface" [style]="previewStyleVars()">
+          <app-document-header
+            [variant]="headerStyle()"
+            [visibility]="encabezado()"
+            [titulo]="sampleHeader.titulo"
+            [descripcion]="sampleHeader.descripcion"
+            [codigo]="sampleHeader.codigo"
+            [tipoProceso]="sampleHeader.tipoProceso"
+            [macroproceso]="sampleHeader.macroproceso"
+            [proceso]="sampleHeader.proceso"
+            [subproceso]="sampleHeader.subproceso"
+          />
+
+          @if (encabezado().estado) {
+            <app-document-status
+              [variant]="estadoStyle()"
+              [aprobacionLabel]="sampleEstado.aprobacion"
+              aprobacionColor="success"
+              [version]="sampleEstado.version"
+              [versionEstadoLabel]="sampleEstado.versionEstado"
+              versionColor="neutral"
+              [grupoRevisor]="sampleEstado.grupoRevisor"
+            />
+          }
+
+          @if (encabezado().controlCambios) {
+            <app-change-log [entries]="sampleChangeLog" />
+          }
+
+          <app-markdown-preview
+            [markdown]="sampleMarkdown"
+            [showToc]="mostrarIndice()"
+            [tocPosition]="tocPosition()"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<ng-template #colorRow let-label="label" let-value="value" let-key="key" let-kind="kind">
+  <label class="template-settings__color-row">
+    <span class="template-settings__color-label">{{ label }}</span>
+    <input
+      type="color"
+      [value]="value"
+      (input)="kind === 'heading' ? updateHeadingColor(key, $any($event.target).value) : updateColor(key, $any($event.target).value)"
+    />
+    <code>{{ value }}</code>
+  </label>
+</ng-template>

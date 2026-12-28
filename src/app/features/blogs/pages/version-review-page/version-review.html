@@ -1,0 +1,161 @@
+<main class="version-review">
+    <div class="version-review__toolbar">
+        <button appButton type="button" variant="text" color="secondary" icon="arrow_back" (click)="goBack()">
+            Volver
+        </button>
+    </div>
+
+    @if (loading()) {
+        <p class="version-review__state" role="status">Cargando documento…</p>
+    } @else if (errorMessage(); as message) {
+        <section class="version-review__state" role="alert">
+            <h1>Documento no disponible</h1>
+            <p>{{ message }}</p>
+            <a appButton [routerLink]="backLink()" variant="filled" color="primary">
+                Volver a pendientes
+            </a>
+        </section>
+    } @else if (document(); as doc) {
+        @if (version(); as version) {
+            <header class="version-review__header">
+                <p class="version-review__eyebrow">
+                    {{ categoryLabel(doc) }} · {{ versionName(version) }}
+                </p>
+                <p class="version-review__title">{{ version.titulo || doc.titulo }}</p>
+                @if (version.descripcion || doc.descripcion) {
+                    <p>{{ version.descripcion || doc.descripcion }}</p>
+                }
+                <div class="version-review__meta">
+                    <app-badge [color]="stateColor(version)">{{ stateLabel(version) }}</app-badge>
+                    <span>{{ progress(version) }}</span>
+                    <span>Grupo revisor: {{ version.grupoNombre || 'No especificado' }}</span>
+                    <span>{{ destinationSummary(doc) }}</span>
+                    <span>
+                        Apartados afectados:
+                        {{ version.apartadosAfectados.join(', ') || 'No especificados' }}
+                    </span>
+                </div>
+            </header>
+
+            <div class="version-review__layout">
+                <div class="version-review__content">
+                    @if (templateUnavailable()) {
+                        <p class="version-review__notice version-review__content-notice" role="status">
+                            No se pudo cargar la plantilla de este documento; se muestra con el
+                            estilo predeterminado.
+                        </p>
+                    }
+                    @if (!version.portadaUrl) {
+                        <p class="version-review__notice version-review__content-notice">
+                            Esta versión no tiene imagen de portada.
+                        </p>
+                    }
+
+                    @if (article(); as pendingArticle) {
+                        <app-blog-article
+                            [blog]="pendingArticle"
+                            [template]="template()"
+                            [version]="version.etiqueta ?? version.numero"
+                            [versionEstadoLabel]="stateLabel(version)"
+                            [versionColor]="stateColor(version)"
+                            [grupoRevisor]="version.grupoNombre"
+                            [reviewMode]="true"
+                        />
+                    }
+                    <div #endMarker class="version-review__end" aria-hidden="true">
+                        Fin del documento
+                    </div>
+                </div>
+
+                <aside class="version-review__panel" aria-label="Validación de la versión">
+                    <section>
+                        <h2>Validación</h2>
+                        @if (alreadyValidated()) {
+                            <p class="version-review__notice version-review__notice--success" role="status">
+                                Ya registraste tu validación para esta versión.
+                                @if (pending(version).length > 0) {
+                                    Seguirá pendiente hasta que validen todos los revisores.
+                                }
+                            </p>
+                        } @else if (!isAssignedReviewer()) {
+                            <p class="version-review__notice" role="status">
+                                No estás asignado como revisor de esta versión.
+                            </p>
+                        } @else if (!canValidate()) {
+                            <p class="version-review__notice" role="status">
+                                Esta versión ya no está pendiente de validación.
+                            </p>
+                        } @else if (!reachedEnd()) {
+                            <p class="version-review__notice" role="status">
+                                Revisa el documento completo: el botón se habilita al llegar al
+                                final del contenido.
+                            </p>
+                            <button
+                                appButton
+                                type="button"
+                                variant="text"
+                                color="secondary"
+                                (click)="scrollToEnd()"
+                            >
+                                Ir al final del documento
+                            </button>
+                        }
+
+                        @if (actionError(); as message) {
+                            <p class="version-review__error" role="alert">{{ message }}</p>
+                        }
+
+                        @if (canValidate()) {
+                            <button
+                                appButton
+                                type="button"
+                                variant="filled"
+                                color="primary"
+                                [loading]="validating()"
+                                [disabled]="!reachedEnd()"
+                                (click)="validate()"
+                            >
+                                Validar versión
+                            </button>
+                        }
+                    </section>
+
+                    <section aria-label="Estado de revisores">
+                        <h3>Ya validaron ({{ validated(version).length }})</h3>
+                        @if (validated(version).length === 0) {
+                            <p class="version-review__muted">Nadie ha validado todavía.</p>
+                        } @else {
+                            <ul class="version-review__reviewers">
+                                @for (reviewer of validated(version); track reviewer.usuarioId) {
+                                    <li>
+                                        <app-badge color="success" size="sm">Validó</app-badge>
+                                        <strong>{{ reviewerLabel(reviewer) }}</strong>
+                                        <time [attr.datetime]="reviewer.validadoEn">
+                                            {{ reviewer.validadoEn | date: 'medium' }}
+                                        </time>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <h3>Pendientes ({{ pending(version).length }})</h3>
+                        @if (pending(version).length === 0) {
+                            <p class="version-review__muted">
+                                Todos los revisores validaron esta versión.
+                            </p>
+                        } @else {
+                            <ul class="version-review__reviewers">
+                                @for (reviewer of pending(version); track reviewer.usuarioId) {
+                                    <li>
+                                        <app-badge color="warning" size="sm">Pendiente</app-badge>
+                                        <span>{{ reviewerLabel(reviewer) }}</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                </aside>
+            </div>
+        }
+    }
+</main>

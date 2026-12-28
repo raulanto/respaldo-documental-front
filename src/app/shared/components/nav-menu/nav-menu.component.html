@@ -1,0 +1,162 @@
+<mat-nav-list class="premium-nav-list" [class.is-collapsed]="!sidenavService.isExpanded()">
+    @for (section of sections(); track section.title) {
+
+    @if (section.title) {
+    <div class="nav-section-header" [class.is-hidden]="!sidenavService.isExpanded()"
+        [class.collapsible]="section.collapsible" (click)="toggleSection(section)">
+        <span class="header-text">{{ section.title }}</span>
+        @if (section.badge !== undefined) {
+        <span class="nav-section-count" [attr.aria-label]="section.badge + ' documentos'">{{ section.badge }}</span>
+        }
+        @if (section.collapsible) {
+        <i-chevron-right class="section-chevron" [class.rotated]="isSectionExpanded(section)" [size]="16" [animate]="false" />
+        }
+    </div>
+    <mat-divider class="nav-collapsed-divider" [class.is-hidden]="sidenavService.isExpanded()"></mat-divider>
+    }
+
+    @if (!section.collapsible || isSectionExpanded(section) || !sidenavService.isExpanded()) {
+    <div class="nav-section-items" [class.nav-section-items--untitled]="!section.title">
+        @for (item of section.items; track item.path) {
+
+        @if (item.children && item.children.length > 0) {
+        <!-- Parent item with children (tree) -->
+        <div class="nav-parent-item" [class.nav-parent-item--active]="isItemExpanded(item.path)" matRipple
+            [matRippleCentered]="!sidenavService.isExpanded()"
+            [matRippleRadius]="!sidenavService.isExpanded() ? 20 : 0"
+            [matTooltip]="!sidenavService.isExpanded() ? item.label + (item.badge !== undefined ? ' (' + item.badge + ')' : '') : ''"
+            matTooltipPosition="right"
+            (click)="onParentClick(item)" role="button" tabindex="0"
+            (mouseenter)="forwardIconHover($event, true)" (mouseleave)="forwardIconHover($event, false)"
+            (focusin)="forwardIconHover($event, true)" (focusout)="forwardIconHover($event, false)"
+            (keydown.enter)="onParentClick(item)"
+            (keydown.space)="$event.preventDefault(); onParentClick(item)"
+            [attr.aria-expanded]="isItemExpanded(item.path)">
+            <!-- Animated icon -->
+            <span class="nav-icon-wrap" aria-hidden="true">
+                @switch (item.animatedIcon) {
+                @case ('i-house') { <i-house [size]="20" /> }
+                @case ('i-bell-ring') { <i-bell-ring [size]="20" /> }
+                @case ('i-book-open-text') { <i-book-open-text [size]="20" /> }
+                @case ('i-layers') { <i-layers [size]="20" /> }
+                @case ('i-gavel') { <i-gavel [size]="20" /> }
+                @case ('i-file-pen') { <i-file-pen [size]="20" /> }
+                @case ('i-clipboard-list') { <i-clipboard-list [size]="20" /> }
+                @case ('i-file-up') { <i-file-up [size]="20" /> }
+                @case ('i-search') { <i-search [size]="20" /> }
+                @case ('i-archive') { <i-archive [size]="20" /> }
+                @case ('i-folder-kanban') { <i-folder-kanban [size]="20" /> }
+                @case ('i-user-cog') { <i-user-cog [size]="20" /> }
+                @case ('i-chart-bar') { <i-chart-bar [size]="20" /> }
+                @case ('i-settings') { <i-settings [size]="20" /> }
+                @default { <mat-icon class="nav-mat-icon">{{ item.icon }}</mat-icon> }
+                }
+            </span>
+
+            <span class="nav-item-label nav-parent-label">{{ item.label }}</span>
+
+            @if (item.badge !== undefined) {
+            @if (sidenavService.isExpanded()) {
+            <app-badge class="nav-item-badge" size="xs" variant="tonal" [color]="item.badgeColor ?? 'primary'">
+                {{ item.badge }}
+            </app-badge>
+            } @else if (item.badgeColor !== 'neutral') {
+            <!-- Menú colapsado: contador pequeño sobre el icono (se omite cuando es 0). -->
+            <span class="nav-collapsed-count" aria-hidden="true">{{ item.badge }}</span>
+            }
+            }
+
+            <i-chevron-down class="nav-parent-chevron" [class.rotated]="isItemExpanded(item.path)" [size]="16"
+                [animate]="false" />
+        </div>
+
+        <!-- Children tree -->
+        @if (isItemExpanded(item.path) && sidenavService.isExpanded()) {
+        <div class="nav-children-container">
+            @for (child of item.children; track child.path) {
+            <a class="nav-child-item" [routerLink]="child.path" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: false }" matRipple
+                (mouseenter)="forwardIconHover($event, true)" (mouseleave)="forwardIconHover($event, false)"
+                (focusin)="forwardIconHover($event, true)" (focusout)="forwardIconHover($event, false)">
+                <span class="nav-child-icon-wrap" aria-hidden="true">
+                    @switch (child.animatedIcon) {
+                    @case ('i-clock') { <i-clock [size]="15" /> }
+                    @case ('i-list-check') { <i-list-check [size]="15" /> }
+                    @case ('i-circle-plus') { <i-circle-plus [size]="15" /> }
+                    @case ('i-file-plus') { <i-file-plus [size]="15" /> }
+                    @case ('i-calendar-days') { <i-calendar-days [size]="15" /> }
+                    @case ('i-folder-check') { <i-folder-check [size]="15" /> }
+                    @case ('i-chart-pie') { <i-chart-pie [size]="15" /> }
+                    @case ('i-activity') { <i-activity [size]="15" /> }
+                    @case ('i-book-marked') { <i-book-marked [size]="15" /> }
+                    @case ('i-book-check') { <i-book-check [size]="15" /> }
+                    @case ('i-circle-check') { <i-circle-check [size]="15" /> }
+                    @default {
+                    @if (child.icon) {
+                    <mat-icon class="nav-child-mat-icon">{{ child.icon }}</mat-icon>
+                    } @else {
+                    <span class="nav-child-dot" aria-hidden="true"></span>
+                    }
+                    }
+                    }
+                </span>
+                <span class="nav-child-label">{{ child.label }}</span>
+                @if (child.badge !== undefined) {
+                <app-badge class="nav-item-badge" size="xs" variant="tonal" [color]="child.badgeColor ?? 'neutral'">
+                    {{ child.badge }}
+                </app-badge>
+                }
+            </a>
+            }
+        </div>
+        }
+
+        } @else {
+        <!-- Simple leaf item -->
+        <a mat-list-item [routerLink]="item.path" routerLinkActive="active"
+            [disableRipple]="!sidenavService.isExpanded()" matRipple
+            [matRippleDisabled]="sidenavService.isExpanded()"
+            [matRippleCentered]="!sidenavService.isExpanded()"
+            [matRippleRadius]="!sidenavService.isExpanded() ? 20 : 0"
+            [matTooltip]="!sidenavService.isExpanded() ? item.label + (item.badge !== undefined ? ' (' + item.badge + ')' : '') : ''"
+            matTooltipPosition="right"
+            (mouseenter)="forwardIconHover($event, true)" (mouseleave)="forwardIconHover($event, false)"
+            (focusin)="forwardIconHover($event, true)" (focusout)="forwardIconHover($event, false)">
+            <span matListItemIcon class="nav-icon-wrap" aria-hidden="true">
+                @switch (item.animatedIcon) {
+                @case ('i-house') { <i-house [size]="20" /> }
+                @case ('i-bell-ring') { <i-bell-ring [size]="20" /> }
+                @case ('i-book-open-text') { <i-book-open-text [size]="20" /> }
+                @case ('i-layers') { <i-layers [size]="20" /> }
+                @case ('i-gavel') { <i-gavel [size]="20" /> }
+                @case ('i-file-pen') { <i-file-pen [size]="20" /> }
+                @case ('i-clipboard-list') { <i-clipboard-list [size]="20" /> }
+                @case ('i-file-up') { <i-file-up [size]="20" /> }
+                @case ('i-search') { <i-search [size]="20" /> }
+                @case ('i-archive') { <i-archive [size]="20" /> }
+                @case ('i-folder-kanban') { <i-folder-kanban [size]="20" /> }
+                @case ('i-user-cog') { <i-user-cog [size]="20" /> }
+                @case ('i-chart-bar') { <i-chart-bar [size]="20" /> }
+                @case ('i-settings') { <i-settings [size]="20" /> }
+                @default { <mat-icon>{{ item.icon }}</mat-icon> }
+                }
+                @if (item.badge !== undefined && !sidenavService.isExpanded() && item.badgeColor !== 'neutral') {
+                <!-- Menú colapsado: contador pequeño sobre el icono (se omite cuando es 0). -->
+                <span class="nav-collapsed-count nav-collapsed-count--leaf">{{ item.badge }}</span>
+                }
+            </span>
+            <span matListItemTitle class="nav-item-label">{{ item.label }}</span>
+            @if (item.badge !== undefined && sidenavService.isExpanded()) {
+            <app-badge matListItemMeta class="nav-item-badge" size="xs" variant="tonal"
+                [color]="item.badgeColor ?? 'primary'">
+                {{ item.badge }}
+            </app-badge>
+            }
+        </a>
+        }
+
+        }
+    </div>
+    }
+    }
+</mat-nav-list>

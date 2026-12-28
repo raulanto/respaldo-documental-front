@@ -1,0 +1,136 @@
+:host {
+  display: block;
+}
+
+.document-header {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font-family: var(--blog-template-font-contenido, inherit);
+  /* Alineación general de la plantilla ("centrado" conserva su propio centrado). */
+  text-align: var(--blog-template-text-align, start);
+}
+
+/* Un título de una sola línea justificado se ve igual que a la izquierda. */
+.document-header h1 {
+  text-align: var(--blog-template-text-align, start);
+}
+
+.document-header h1 {
+  margin: 0.5rem 0;
+  color: var(--blog-template-h1-color, inherit);
+  font-family: var(--blog-template-font-titulo, inherit);
+  font-size: calc(var(--blog-template-h1-size, clamp(2rem, 5vw, 3.5rem)) * var(--blog-h1-scale, 1));
+}
+
+.document-header__description {
+  margin: 0 0 0.5rem;
+  color: var(--blog-template-text-color, inherit);
+}
+
+.document-header__classification {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.document-header__classification dt {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.document-header__classification dd {
+  margin: 0.1rem 0 0;
+  color: var(--blog-template-text-color, inherit);
+  font-size: 0.85rem;
+}
+
+/* Estilo "mínimo" */
+.th-minimo__meta {
+  margin: 0 0 0.25rem;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.th-minimo__title {
+  margin: 0.25rem 0;
+  color: var(--blog-template-h1-color, inherit);
+  font-family: var(--blog-template-font-titulo, inherit);
+  font-size: calc(var(--blog-template-h1-size, clamp(2rem, 5vw, 3.5rem)) * var(--blog-h1-scale, 1));
+}
+
+/* Estilo "insignias" */
+.th-insignias__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: var(--blog-template-flex-align, flex-start);
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Estilo "banner" */
+.th-banner__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -1rem -1rem 0.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: color-mix(in srgb, var(--blog-template-primary-color, var(--mat-sys-primary)) 14%, transparent);
+}
+
+.th-banner__bar h1 {
+  margin: 0;
+  color: var(--blog-template-h1-color, inherit);
+  font-family: var(--blog-template-font-titulo, inherit);
+  font-size: calc(var(--blog-template-h1-size, clamp(2rem, 5vw, 3.5rem)) * var(--blog-h1-scale, 1));
+}
+
+.th-banner__meta {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8rem;
+}
+
+/* Estilo "centrado" */
+.th-centrado,
+.th-centrado h1 {
+  text-align: center;
+}
+
+.th-centrado__meta {
+  margin: 0.5rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8rem;
+}
+
+/* ---------- Teléfono ---------- */
+@media (max-width: 600px) {
+  :host {
+    --blog-h1-scale: 0.72;
+  }
+
+  .document-header h1,
+  .th-minimo__title,
+  .th-banner__bar h1 {
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .document-header__classification {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .th-banner__bar {
+    margin: -0.75rem -0.75rem 0.75rem;
+    padding: 0.875rem;
+  }
+}

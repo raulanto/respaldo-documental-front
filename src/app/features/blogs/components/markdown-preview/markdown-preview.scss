@@ -1,0 +1,707 @@
+.markdown-preview {
+  color: var(--blog-template-text-color, var(--mat-sys-on-surface));
+  font-family: var(--blog-template-font-contenido, inherit);
+}
+
+.markdown-preview__loading,
+.markdown-preview__error {
+  margin: 0 0 1rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.markdown-preview__error {
+  color: var(--mat-sys-error);
+}
+
+.markdown-preview__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.markdown-preview__toc {
+  align-self: start;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.markdown-preview__toc h2 {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+}
+
+/* Riel a la izquierda: la sección activa se marca sobre él. */
+.markdown-preview__toc ol {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  border-inline-start: 2px solid var(--mat-sys-outline-variant);
+  list-style: none;
+}
+
+.markdown-preview__toc a {
+  display: block;
+  margin-inline-start: -2px;
+  padding: 0.3rem 0.5rem 0.3rem calc(0.75rem + (var(--toc-level) - 1) * 0.75rem);
+  border-inline-start: 2px solid transparent;
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: var(--mat-sys-on-surface-variant);
+  line-height: 1.35;
+  text-decoration: none;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.markdown-preview__toc a:hover,
+.markdown-preview__toc a:focus-visible {
+  color: var(--mat-sys-on-surface);
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+}
+
+.markdown-preview__toc a:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+.markdown-preview__toc .markdown-preview__toc-link--active {
+  border-inline-start-color: var(--mat-sys-primary);
+  color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  font-weight: 600;
+}
+
+/* Al saltar desde el índice el título no queda pegado al borde ni bajo la línea de progreso. */
+.markdown-preview__content :where(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: calc(var(--reading-bar-top, 0px) + 1.5rem);
+}
+
+.markdown-preview__content {
+  min-width: 0;
+  max-width: var(--blog-template-content-width, none);
+  margin-inline: auto;
+  line-height: var(--blog-template-line-height, 1.7);
+  overflow-wrap: anywhere;
+  counter-reset: blog-h2 blog-h3;
+  /* Preferencias de lectura del usuario (sin valor = comportamiento original). */
+  /* Preferencia del lector > alineación de la plantilla > inicio de línea. */
+  text-align: var(--blog-reading-text-align, var(--blog-template-text-align, start));
+  hyphens: var(--blog-reading-hyphens, var(--blog-template-hyphens, manual));
+  letter-spacing: var(--blog-reading-letter-spacing, normal);
+  word-spacing: var(--blog-reading-word-spacing, normal);
+}
+
+.markdown-preview__content :where(p) {
+  margin-block: 0 var(--blog-template-paragraph-spacing, 1em);
+  font-size: var(--blog-template-paragraph-size, 1rem);
+}
+
+.markdown-preview__content :where(ol, ul) {
+  width: 100%;
+  margin-block: var(--blog-template-block-spacing, 1em);
+  padding-inline-start: var(--blog-template-list-indent, 1.5em);
+}
+
+.markdown-preview__content :where(ol) {
+  list-style-type: decimal;
+}
+
+.markdown-preview__content :where(ul) {
+  list-style-type: disc;
+}
+
+.markdown-preview__content :where(ul ul) {
+  list-style-type: circle;
+}
+
+.markdown-preview__content :where(ul ul ul) {
+  list-style-type: square;
+}
+
+.markdown-preview__content :where(ol ol) {
+  list-style-type: lower-alpha;
+}
+
+.markdown-preview__content :where(ol ol ol) {
+  list-style-type: lower-roman;
+}
+
+
+/* Estilos de lista (`:::lista-<estilo>`): solo la lista de primer nivel del bloque. */
+.markdown-preview__content :where(.blog-list-style--circulos > ol, .blog-list-style--circulos > ul) {
+  list-style-type: circle;
+}
+
+.markdown-preview__content :where(.blog-list-style--cuadros > ol, .blog-list-style--cuadros > ul) {
+  list-style-type: square;
+}
+
+.markdown-preview__content :where(.blog-list-style--guiones > ol, .blog-list-style--guiones > ul) {
+  list-style-type: "–  ";
+}
+
+.markdown-preview__content :where(.blog-list-style--flechas > ol, .blog-list-style--flechas > ul) {
+  list-style-type: "→  ";
+}
+
+.markdown-preview__content :where(.blog-list-style--palomitas > ol, .blog-list-style--palomitas > ul) {
+  list-style-type: "✓  ";
+}
+
+.markdown-preview__content :where(.blog-list-style--numeros-cero > ol, .blog-list-style--numeros-cero > ul) {
+  list-style-type: decimal-leading-zero;
+}
+
+.markdown-preview__content :where(.blog-list-style--letras > ol, .blog-list-style--letras > ul) {
+  list-style-type: lower-alpha;
+}
+
+.markdown-preview__content :where(.blog-list-style--letras-mayusculas > ol, .blog-list-style--letras-mayusculas > ul) {
+  list-style-type: upper-alpha;
+}
+
+.markdown-preview__content :where(.blog-list-style--romanos > ol, .blog-list-style--romanos > ul) {
+  list-style-type: lower-roman;
+}
+
+.markdown-preview__content :where(.blog-list-style--romanos-mayusculas > ol, .blog-list-style--romanos-mayusculas > ul) {
+  list-style-type: upper-roman;
+}
+
+.markdown-preview__content :where(.blog-list-style--puntos > ol, .blog-list-style--puntos > ul) {
+  list-style-type: disc;
+}
+
+.markdown-preview__content :where(.blog-list-style--numeros > ol, .blog-list-style--numeros > ul) {
+  list-style-type: decimal;
+}
+
+.markdown-preview__content :where(li) {
+  padding-inline-start: 0.25em;
+}
+
+.markdown-preview__content :where(li + li) {
+  margin-block-start: var(--blog-template-list-item-spacing, 0.25em);
+}
+
+.markdown-preview__content :where(li)::marker {
+  color: var(--blog-template-accent-color, var(--mat-sys-primary));
+}
+
+.markdown-preview__content :where(
+    .blog-markdown-align-left,
+    .blog-markdown-align-center,
+    .blog-markdown-align-right,
+    .blog-markdown-align-justify
+  ) {
+  width: 100%;
+}
+
+.markdown-preview__content :where(.blog-markdown-align-left) {
+  text-align: left;
+}
+
+.markdown-preview__content :where(.blog-markdown-align-center) {
+  text-align: center;
+}
+
+.markdown-preview__content :where(.blog-markdown-align-right) {
+  text-align: right;
+}
+
+.markdown-preview__content :where(.blog-markdown-align-justify) {
+  text-align: justify;
+}
+
+.markdown-preview__content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: var(--blog-template-heading-margin-top, 1.6em)
+    var(--blog-template-heading-margin-bottom, 0.55em);
+  font-family: var(--blog-template-font-subtitulo, inherit);
+  font-weight: var(--_h-weight, var(--blog-template-heading-weight, 700));
+  font-style: var(--_h-style, normal);
+  line-height: var(--blog-template-heading-line-height, 1.25);
+  letter-spacing: var(--blog-template-heading-letter-spacing, normal);
+  text-transform: var(--_h-transform, var(--blog-template-heading-transform, none));
+  /* Sin alineación propia la variable queda inválida y el título hereda la del contenido. */
+  text-align: var(--_h-align);
+  padding: var(--_h-padding, 0);
+  border-bottom: var(--_h-border-bottom, none);
+  border-inline-start: var(--_h-border-left, none);
+  border-radius: 0.25rem;
+  background: var(--_h-background, transparent);
+}
+
+/* Estilo individual por nivel (plantilla → Títulos → Estilo por nivel). */
+.markdown-preview__content :where(h1) {
+  --_h-weight: var(--blog-template-h1-weight);
+  --_h-transform: var(--blog-template-h1-transform);
+  --_h-style: var(--blog-template-h1-style);
+  --_h-align: var(--blog-template-h1-align);
+  --_h-padding: var(--blog-template-h1-padding);
+  --_h-border-bottom: var(--blog-template-h1-border-bottom);
+  --_h-border-left: var(--blog-template-h1-border-left);
+  --_h-background: var(--blog-template-h1-background);
+}
+
+.markdown-preview__content :where(h2) {
+  --_h-weight: var(--blog-template-h2-weight);
+  --_h-transform: var(--blog-template-h2-transform);
+  --_h-style: var(--blog-template-h2-style);
+  --_h-align: var(--blog-template-h2-align);
+  --_h-padding: var(--blog-template-h2-padding);
+  --_h-border-bottom: var(--blog-template-h2-border-bottom);
+  --_h-border-left: var(--blog-template-h2-border-left);
+  --_h-background: var(--blog-template-h2-background);
+}
+
+.markdown-preview__content :where(h3) {
+  --_h-weight: var(--blog-template-h3-weight);
+  --_h-transform: var(--blog-template-h3-transform);
+  --_h-style: var(--blog-template-h3-style);
+  --_h-align: var(--blog-template-h3-align);
+  --_h-padding: var(--blog-template-h3-padding);
+  --_h-border-bottom: var(--blog-template-h3-border-bottom);
+  --_h-border-left: var(--blog-template-h3-border-left);
+  --_h-background: var(--blog-template-h3-background);
+}
+
+.markdown-preview__content :where(h4) {
+  --_h-weight: var(--blog-template-h4-weight);
+  --_h-transform: var(--blog-template-h4-transform);
+  --_h-style: var(--blog-template-h4-style);
+  --_h-align: var(--blog-template-h4-align);
+  --_h-padding: var(--blog-template-h4-padding);
+  --_h-border-bottom: var(--blog-template-h4-border-bottom);
+  --_h-border-left: var(--blog-template-h4-border-left);
+  --_h-background: var(--blog-template-h4-background);
+}
+
+.markdown-preview__content :where(h5) {
+  --_h-weight: var(--blog-template-h5-weight);
+  --_h-transform: var(--blog-template-h5-transform);
+  --_h-style: var(--blog-template-h5-style);
+  --_h-align: var(--blog-template-h5-align);
+  --_h-padding: var(--blog-template-h5-padding);
+  --_h-border-bottom: var(--blog-template-h5-border-bottom);
+  --_h-border-left: var(--blog-template-h5-border-left);
+  --_h-background: var(--blog-template-h5-background);
+}
+
+.markdown-preview__content :where(h6) {
+  --_h-weight: var(--blog-template-h6-weight);
+  --_h-transform: var(--blog-template-h6-transform);
+  --_h-style: var(--blog-template-h6-style);
+  --_h-align: var(--blog-template-h6-align);
+  --_h-padding: var(--blog-template-h6-padding);
+  --_h-border-bottom: var(--blog-template-h6-border-bottom);
+  --_h-border-left: var(--blog-template-h6-border-left);
+  --_h-background: var(--blog-template-h6-background);
+}
+
+.markdown-preview__content :where(h2) {
+  counter-increment: blog-h2;
+  counter-reset: blog-h3;
+}
+
+.markdown-preview__content :where(h3) {
+  counter-increment: blog-h3;
+}
+
+.markdown-preview__content :where(h2)::before {
+  content: var(--blog-template-h2-number, none);
+}
+
+.markdown-preview__content :where(h3)::before {
+  content: var(--blog-template-h3-number, none);
+}
+
+.markdown-preview__content :where(h1) {
+  color: var(--blog-template-h1-color, var(--mat-sys-on-surface));
+  font-family: var(--blog-template-font-titulo, inherit);
+  font-size: var(--blog-template-h1-size, 2.25rem);
+}
+
+.markdown-preview__content :where(h2) {
+  color: var(--blog-template-h2-color, var(--mat-sys-on-surface));
+  font-size: var(--blog-template-h2-size, 1.875rem);
+}
+
+.markdown-preview__content :where(h3) {
+  color: var(--blog-template-h3-color, var(--mat-sys-on-surface));
+  font-size: var(--blog-template-h3-size, 1.5rem);
+}
+
+.markdown-preview__content :where(h4) {
+  color: var(--blog-template-h4-color, var(--mat-sys-on-surface));
+  font-size: var(--blog-template-h4-size, 1.25rem);
+  font-weight: var(--_h-weight, var(--blog-template-heading-weight, 600));
+}
+
+.markdown-preview__content :where(h5) {
+  color: var(--blog-template-h5-color, var(--mat-sys-on-surface));
+  font-size: var(--blog-template-h5-size, 1.125rem);
+  font-weight: var(--_h-weight, var(--blog-template-heading-weight, 600));
+}
+
+.markdown-preview__content :where(h6) {
+  color: var(--blog-template-h6-color, var(--mat-sys-on-surface));
+  font-size: var(--blog-template-h6-size, 1rem);
+  font-weight: var(--_h-weight, var(--blog-template-heading-weight, 600));
+}
+
+.markdown-preview__content :where(.blog-markdown-page-break) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 2rem;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 600;
+  break-before: page;
+  page-break-before: always;
+}
+
+.markdown-preview__content :where(.blog-markdown-page-break)::before,
+.markdown-preview__content :where(.blog-markdown-page-break)::after {
+  flex: 1;
+  border-top: 1px dashed var(--mat-sys-outline-variant);
+  content: '';
+}
+
+@media print {
+  .markdown-preview__content :where(.blog-markdown-page-break) {
+    display: block;
+    height: 0;
+    margin: 0;
+    font-size: 0;
+  }
+
+  .markdown-preview__content :where(.blog-markdown-page-break)::before,
+  .markdown-preview__content :where(.blog-markdown-page-break)::after {
+    display: none;
+  }
+}
+
+.markdown-preview__content :where(a) {
+  color: var(--blog-template-link-color, var(--mat-sys-primary));
+  text-underline-offset: 0.16em;
+}
+
+.markdown-preview__content :where(blockquote) {
+  margin-block: var(--blog-template-block-spacing, 1em);
+  margin-inline: 0;
+  padding: var(--blog-template-quote-padding, 0.2rem 1rem);
+  border-inline-start: var(
+    --blog-template-quote-border,
+    0.25rem solid var(--blog-template-accent-color, var(--mat-sys-primary))
+  );
+  border-radius: var(--blog-template-quote-radius, 0);
+  color: var(--blog-template-quote-color, var(--mat-sys-on-surface-variant));
+  background: var(--blog-template-quote-bg, var(--mat-sys-surface-container-low));
+  font-size: var(--blog-template-quote-font-size, 1em);
+  font-style: var(--blog-template-quote-font-style, normal);
+}
+
+.markdown-preview__content :where(pre) {
+  margin-block: var(--blog-template-block-spacing, 1em);
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.markdown-preview__content :where(code) {
+  color: var(--mat-sys-on-surface);
+  font-family: Consolas, 'Courier New', monospace;
+}
+
+.markdown-preview__content :where(:not(pre) > code) {
+  padding: 0.12em 0.35em;
+  border-radius: 0.25rem;
+  background: var(--mat-sys-surface-container-high);
+}
+
+.markdown-preview__content :where(table) {
+  /* `block` permite desplazamiento horizontal; `table` hace que las columnas llenen el ancho. */
+  display: var(--blog-template-table-display, block);
+  width: var(--blog-template-table-width, 100%);
+  max-width: 100%;
+  margin-block: var(--blog-template-block-spacing, 1em);
+  overflow-x: auto;
+  border: var(--blog-template-table-outer-border, 1px) solid
+    var(--blog-template-table-border-color, var(--mat-sys-outline-variant));
+  border-radius: var(--blog-template-table-radius, 0);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--blog-template-table-font-size, 0.95rem);
+}
+
+.markdown-preview__content :where(th, td) {
+  padding: var(--blog-template-table-cell-padding, 0.55rem 0.75rem);
+  border-color: var(--blog-template-table-border-color, var(--mat-sys-outline-variant));
+  border-style: solid;
+  border-width: 0 var(--blog-template-table-vertical-border, 1px)
+    var(--blog-template-table-horizontal-border, 1px) 0;
+  text-align: left;
+}
+
+.markdown-preview__content :where(tr > :last-child) {
+  border-inline-end-width: 0;
+}
+
+.markdown-preview__content :where(tbody > tr:last-child > td) {
+  border-bottom-width: 0;
+}
+
+.markdown-preview__content :where(th) {
+  border-bottom-width: var(--blog-template-table-header-border, 1px);
+  color: var(--blog-template-table-header-color, inherit);
+  background: var(--blog-template-table-header-bg, var(--mat-sys-surface-container));
+  font-weight: var(--blog-template-table-header-weight, 700);
+  text-align: var(--blog-template-table-header-align, left);
+  text-transform: var(--blog-template-table-header-transform, none);
+}
+
+.markdown-preview__content :where(tbody > tr:nth-child(even)) {
+  background: var(--blog-template-table-stripe, transparent);
+}
+
+.markdown-preview__content :where(tbody > tr:hover) {
+  background: var(--blog-template-table-hover, transparent);
+}
+
+.markdown-preview__content :where(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  cursor: zoom-in;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    filter 160ms ease;
+}
+
+.markdown-preview__content :where(img:hover) {
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .markdown-preview__toc a {
+    transition: none;
+  }
+
+  .markdown-preview__content :where(img) {
+    transition: none;
+  }
+
+  .markdown-preview__content :where(img:hover) {
+    transform: none;
+  }
+}
+
+.markdown-preview__content :where(img:focus-visible) {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 3px;
+}
+
+.markdown-preview__content :where(.blog-video, .blog-video-embed) {
+  display: block;
+  width: min(100%, 56rem);
+  aspect-ratio: 16 / 9;
+  margin-block: 1.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container);
+}
+
+.markdown-preview__content :where(.token.comment, .token.prolog, .token.doctype, .token.cdata) {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.markdown-preview__content :where(.token.punctuation, .token.operator) {
+  color: var(--mat-sys-on-surface);
+}
+
+.markdown-preview__content :where(.token.property, .token.tag, .token.boolean, .token.number, .token.constant, .token.symbol) {
+  color: var(--mat-sys-primary);
+}
+
+.markdown-preview__content :where(.token.selector, .token.attr-name, .token.string, .token.char, .token.builtin) {
+  color: var(--app-success);
+}
+
+.markdown-preview__content :where(.token.keyword, .token.important, .token.atrule) {
+  color: var(--app-warning);
+}
+
+@media (min-width: 960px) {
+  .markdown-preview__layout:has(.markdown-preview__toc) {
+    grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  }
+
+  /* El índice lateral acompaña la lectura con su propio scroll. */
+  .markdown-preview__toc {
+    position: sticky;
+    top: calc(var(--reading-bar-top, 0px) + 1rem);
+    max-height: calc(100dvh - var(--reading-bar-top, 0px) - var(--toc-viewport-offset, 6rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .markdown-preview__toc h2 {
+    position: sticky;
+    top: -1rem;
+    z-index: 1;
+    margin: -1rem -1rem 0.5rem;
+    padding: 1rem 1rem 0.5rem;
+    background: inherit;
+  }
+}
+
+/*
+ * Índice "arriba del contenido": sigue siendo una lista vertical normal
+ * (mismos <ol>/<li> con sangría por nivel que la barra lateral), solo que
+ * ocupa todo el ancho arriba en vez de ir a un costado.
+ */
+.markdown-preview__layout--toc-top {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.markdown-preview__layout--toc-top .markdown-preview__toc {
+  position: static;
+  align-self: stretch;
+  max-height: none;
+  overflow: visible;
+}
+
+/*
+ * Índice "dividido": H1 a la izquierda, contenido al centro, H2-H6 de la sección
+ * ("subíndice") a la derecha, con botones de anterior/siguiente H1 bajo el contenido.
+ * En pantallas angostas se apila: índice, contenido, subíndice.
+ */
+.markdown-preview__layout--split {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.markdown-preview__content-wrap {
+  min-width: 0;
+}
+
+.markdown-preview__chapter-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.markdown-preview__chapter-nav-link {
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 2rem;
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.markdown-preview__chapter-nav-link:hover,
+.markdown-preview__chapter-nav-link:focus-visible {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+}
+
+@media (min-width: 1100px) {
+  .markdown-preview__layout--split {
+    grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) minmax(10rem, 14rem) !important;
+  }
+}
+
+/*
+ * Pantallas angostas: "Ocupar todo el ancho" usa display: table, que ignora overflow
+ * y empuja toda la página hacia la derecha si la tabla es ancha. Aquí la tabla pasa a
+ * bloque desplazable (se arrastra de lado con el dedo) aunque la plantilla diga lo contrario.
+ */
+@media (max-width: 900px) {
+  .markdown-preview__content table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* Fórmulas, diagramas, iframes y contenido incrustado: nunca más anchos que el texto. */
+.markdown-preview__content :where(.katex-display) {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.markdown-preview__content :where(.mermaid svg, svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-preview__content :where(iframe, video, embed, object) {
+  max-width: 100%;
+}
+
+/* ---------- Teléfono ---------- */
+@media (max-width: 600px) {
+  .markdown-preview {
+    /* Los tamaños de la plantilla se piensan para escritorio; en teléfono se reducen en proporción. */
+    --blog-h1-scale: 0.78;
+    --blog-h2-scale: 0.82;
+    --blog-h3-scale: 0.88;
+  }
+
+  .markdown-preview__layout {
+    gap: 1.25rem;
+  }
+
+  .markdown-preview__toc {
+    padding: 0.625rem 0.875rem;
+  }
+
+  .markdown-preview__toc a {
+    display: block;
+    padding-block: 0.3rem;
+  }
+
+  .markdown-preview__content :where(pre) {
+    padding: 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .markdown-preview__content :where(blockquote) {
+    padding-inline: 0.75rem;
+  }
+
+  .markdown-preview__content :where(table) {
+    font-size: min(var(--blog-template-table-font-size, 0.95rem), 0.875rem);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .markdown-preview__content :where(th, td) {
+    min-width: 6rem;
+  }
+
+  .markdown-preview__content :where(.blog-video, .blog-video-embed) {
+    border-radius: 0.5rem;
+  }
+}
+
+/* En pantallas táctiles no hay "hover": evita que la imagen quede levantada tras tocarla. */
+@media (hover: none) {
+  .markdown-preview__content :where(img:hover) {
+    box-shadow: none;
+    filter: none;
+    transform: none;
+  }
+}

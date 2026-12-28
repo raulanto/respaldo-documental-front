@@ -1,0 +1,398 @@
+:host {
+  display: contents;
+}
+
+/* El visor siempre es oscuro: las imágenes se aprecian mejor sobre fondo neutro. */
+.image-viewer {
+  --viewer-bg: rgb(12 12 14 / 0.94);
+  --viewer-fg: #f2f2f4;
+  --viewer-muted: rgb(242 242 244 / 0.65);
+  --viewer-surface: rgb(255 255 255 / 0.08);
+  --viewer-surface-hover: rgb(255 255 255 / 0.16);
+  --viewer-accent: #a8c0ff;
+
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--viewer-fg);
+  background: transparent;
+  font-family: Roboto, system-ui, sans-serif;
+  letter-spacing: normal;
+  word-spacing: normal;
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+.image-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  animation: image-viewer-in 180ms ease-out;
+}
+
+.image-viewer::backdrop {
+  background: var(--viewer-bg, rgb(12 12 14 / 0.94));
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- Barra superior ---------- */
+
+.image-viewer__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  padding-top: calc(0.6rem + env(safe-area-inset-top, 0px));
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+}
+
+.image-viewer__title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.image-viewer__counter {
+  flex: none;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--viewer-surface);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.image-viewer__name {
+  overflow: hidden;
+  color: var(--viewer-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-viewer__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--viewer-surface);
+}
+
+.image-viewer__btn,
+.image-viewer__zoom,
+.image-viewer__nav {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.image-viewer__btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
+
+.image-viewer__zoom {
+  min-width: 3.5rem;
+  height: 2.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.image-viewer__btn:hover:not(:disabled),
+.image-viewer__zoom:hover {
+  background: var(--viewer-surface-hover);
+}
+
+.image-viewer__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.image-viewer__btn--close:hover {
+  background: rgb(255 80 80 / 0.25);
+}
+
+.image-viewer__btn:focus-visible,
+.image-viewer__zoom:focus-visible,
+.image-viewer__nav:focus-visible,
+.image-viewer__thumb:focus-visible {
+  outline: 2px solid var(--viewer-accent);
+  outline-offset: 2px;
+}
+
+.image-viewer__divider {
+  width: 1px;
+  height: 1.5rem;
+  margin-inline: 0.15rem;
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* ---------- Escenario ---------- */
+
+.image-viewer__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+
+.image-viewer__stage--zoomed {
+  cursor: grab;
+}
+
+.image-viewer__stage--dragging {
+  cursor: grabbing;
+}
+
+/*
+  * Posición absoluta dentro del escenario: así `max-width/max-height: 100%`
+  * se resuelven contra el tamaño real del escenario y la imagen se ajusta
+  * completa a la pantalla (en un grid con fila `auto` el 100% no aplicaba y
+  * la imagen se mostraba a tamaño natural, recortada).
+  */
+.image-viewer__image {
+  position: absolute;
+  inset: 0;
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 1rem);
+  margin: auto;
+  object-fit: contain;
+  border-radius: 0.25rem;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+  transform-origin: center center;
+  transition:
+    transform 160ms ease,
+    opacity 200ms ease;
+  will-change: transform;
+}
+
+.image-viewer__stage--dragging .image-viewer__image {
+  transition: none;
+}
+
+.image-viewer__image--loading {
+  opacity: 0;
+}
+
+.image-viewer__status {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  color: var(--viewer-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.image-viewer__status--error mat-icon {
+  width: 3rem;
+  height: 3rem;
+  font-size: 3rem;
+}
+
+.image-viewer__status a {
+  color: var(--viewer-accent);
+}
+
+.image-viewer__spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid rgb(255 255 255 / 0.2);
+  border-top-color: var(--viewer-accent);
+  border-radius: 50%;
+  animation: image-viewer-spin 800ms linear infinite;
+}
+
+.image-viewer__nav {
+  position: absolute;
+  top: 50%;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  transform: translateY(-50%);
+}
+
+.image-viewer__nav:hover {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.image-viewer__nav mat-icon {
+  width: 2rem;
+  height: 2rem;
+  font-size: 2rem;
+}
+
+.image-viewer__nav--prev {
+  left: 1rem;
+}
+
+.image-viewer__nav--next {
+  right: 1rem;
+}
+
+/* ---------- Pie: leyenda y miniaturas ---------- */
+
+.image-viewer__footer {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.75rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+}
+
+.image-viewer__caption {
+  max-width: 48rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.image-viewer__thumbs {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.image-viewer__thumb {
+  display: block;
+  width: 4rem;
+  height: 3rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 0.4rem;
+  background: var(--viewer-surface);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 120ms ease,
+    border-color 120ms ease;
+}
+
+.image-viewer__thumb:hover {
+  opacity: 0.9;
+}
+
+.image-viewer__thumb--active {
+  border-color: var(--viewer-accent);
+  opacity: 1;
+}
+
+.image-viewer__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-viewer__hint {
+  margin: 0;
+  color: var(--viewer-muted);
+  font-size: 0.72rem;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 640px) {
+  .image-viewer__toolbar {
+    flex-wrap: wrap;
+    padding-inline: 0.5rem;
+  }
+
+  .image-viewer__name {
+    display: none;
+  }
+
+  .image-viewer__actions {
+    gap: 0;
+  }
+
+  .image-viewer__btn {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .image-viewer__btn--hide-sm,
+  .image-viewer__divider,
+  .image-viewer__hint {
+    display: none;
+  }
+
+  .image-viewer__nav {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .image-viewer__nav--prev {
+    left: 0.4rem;
+  }
+
+  .image-viewer__nav--next {
+    right: 0.4rem;
+  }
+
+  .image-viewer__image {
+    max-width: 100%;
+    border-radius: 0;
+  }
+}
+
+@media (hover: none) {
+  /* En táctil las flechas estorban: se navega deslizando. */
+  .image-viewer__nav {
+    opacity: 0.6;
+  }
+}
+
+@keyframes image-viewer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes image-viewer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer[open],
+  .image-viewer__image,
+  .image-viewer__thumb {
+    animation: none;
+    transition: none;
+  }
+
+  .image-viewer__spinner {
+    animation-duration: 2s;
+  }
+}

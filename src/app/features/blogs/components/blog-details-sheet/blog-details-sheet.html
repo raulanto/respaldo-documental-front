@@ -1,0 +1,505 @@
+<header class="blog-details-sheet__header">
+    <div class="blog-details-sheet__heading">
+        <p class="blog-details-sheet__eyebrow">{{ categoryLabel }}</p>
+        <h2 class="blog-details-sheet__title" [id]="titleId">{{ blog.titulo }}</h2>
+        <div class="blog-details-sheet__badges">
+            <app-badge variant="tonal" [color]="approvalColor">{{ approvalLabel }}</app-badge>
+            @if (canEdit) {
+                <a
+                    appButton
+                    variant="text"
+                    color="primary"
+                    size="sm"
+                    icon="edit"
+                    [routerLink]="editorLink"
+                >
+                    Abrir en el editor
+                </a>
+            }
+        </div>
+    </div>
+    <button
+        appButton
+        type="button"
+        variant="text"
+        color="secondary"
+        size="sm"
+        icon="close"
+        aria-label="Cerrar panel"
+        mat-dialog-close
+    ></button>
+</header>
+
+<mat-tab-group
+    class="blog-details-sheet__tabs"
+    mat-stretch-tabs="false"
+    animationDuration="150ms"
+    [selectedIndex]="selectedIndex()"
+    (selectedIndexChange)="selectTab($event)"
+>
+    @for (tab of tabs; track tab.key) {
+        <mat-tab>
+            <ng-template mat-tab-label>
+                <mat-icon class="blog-details-sheet__tab-icon" aria-hidden="true">{{ tab.icon }}</mat-icon>
+                {{ tab.label }}
+            </ng-template>
+
+            <ng-template matTabContent>
+                <div class="blog-details-sheet__panel">
+                    @switch (tab.key) {
+                        @case ('versiones') {
+                            <ng-container *ngTemplateOutlet="versionsTpl" />
+                        }
+                        @case ('vistas') {
+                            <ng-container *ngTemplateOutlet="visitsTpl" />
+                        }
+                        @case ('destinos') {
+                            <ng-container *ngTemplateOutlet="destinationsTpl" />
+                        }
+                    }
+                </div>
+            </ng-template>
+        </mat-tab>
+    }
+</mat-tab-group>
+
+<!-- ---------- Versiones ---------- -->
+<ng-template #versionsTpl>
+    @if (versionsError(); as message) {
+        <div class="blog-details-sheet__message blog-details-sheet__message--error" role="alert">
+            <span>{{ message }}</span>
+            <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadVersions()">
+                Reintentar
+            </button>
+        </div>
+    }
+
+    @if (versionsLoading() && versions() === null) {
+        <p class="blog-details-sheet__hint" role="status">Cargando historial…</p>
+    } @else if (versions(); as list) {
+        @if (list.length === 0) {
+            <p class="blog-details-sheet__empty">Este documento todavía no tiene versiones.</p>
+        } @else {
+            <ol class="blog-details-sheet__versions">
+                @for (version of list; track version.id) {
+                    <li
+                        class="blog-details-sheet__version"
+                        [class.blog-details-sheet__version--actionable]="versionNeedsAction(version)"
+                    >
+                        <div class="blog-details-sheet__version-header">
+                            @if (editingLabelId() === version.id) {
+                                <form class="blog-details-sheet__label-form" (ngSubmit)="saveLabel(version)">
+                                    <app-input
+                                        label="Número de versión"
+                                        placeholder="2.1.0"
+                                        hint="De 1 a 4 números separados por puntos."
+                                        [formControl]="labelControl"
+                                    />
+                                    <button
+                                        appButton
+                                        type="submit"
+                                        variant="filled"
+                                        color="primary"
+                                        size="sm"
+                                        [loading]="versionActionId() === version.id"
+                                        [disabled]="versionActionId() !== null"
+                                    >
+                                        Guardar
+                                    </button>
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="text"
+                                        color="secondary"
+                                        size="sm"
+                                        (click)="cancelLabelEdit()"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </form>
+                            } @else {
+                                <h3>{{ versionName(version) }}</h3>
+                                @if (canManageVersions) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="text"
+                                        color="secondary"
+                                        size="sm"
+                                        [attr.aria-label]="'Cambiar número de la ' + versionName(version)"
+                                        [disabled]="versionActionId() !== null"
+                                        (click)="startLabelEdit(version)"
+                                    >
+                                        <mat-icon>edit</mat-icon>
+                                    </button>
+                                }
+                            }
+                            <app-badge variant="tonal" [color]="stateColor(version)">{{
+                                stateLabel(version)
+                            }}</app-badge>
+                        </div>
+
+                        <dl class="blog-details-sheet__facts">
+                            <div>
+                                <dt>Grupo revisor</dt>
+                                <dd>{{ version.grupoNombre || 'Sin grupo' }}</dd>
+                            </div>
+                            @if (version.revisores.length > 0) {
+                                <div>
+                                    <dt>Revisión</dt>
+                                    <dd>{{ reviewerProgress(version) }}</dd>
+                                </div>
+                            }
+                            <div class="blog-details-sheet__facts-wide">
+                                <dt>Descripción de la modificación</dt>
+                                <dd>
+                                    @if (editingDescriptionId() === version.id) {
+                                        <form
+                                            class="blog-details-sheet__description-form"
+                                            (ngSubmit)="saveDescription(version)"
+                                        >
+                                            <app-input
+                                                label="Descripción de la modificación"
+                                                hint="Aparece en el control de cambios. Déjala vacía para usar los apartados afectados."
+                                                [multiline]="true"
+                                                [rows]="3"
+                                                [maxLength]="1000"
+                                                [formControl]="descriptionControl"
+                                            />
+                                            <div class="blog-details-sheet__description-actions">
+                                                <button
+                                                    appButton
+                                                    type="submit"
+                                                    variant="filled"
+                                                    color="primary"
+                                                    size="sm"
+                                                    [loading]="versionActionId() === version.id"
+                                                    [disabled]="versionActionId() !== null"
+                                                >
+                                                    Guardar
+                                                </button>
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="sm"
+                                                    (click)="cancelDescriptionEdit()"
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        </form>
+                                    } @else {
+                                        <span class="blog-details-sheet__description">{{ changeDescription(version) }}</span>
+                                        @if (canManageVersions) {
+                                            <button
+                                                appButton
+                                                type="button"
+                                                variant="text"
+                                                color="secondary"
+                                                size="sm"
+                                                icon="edit"
+                                                [disabled]="versionActionId() !== null"
+                                                (click)="startDescriptionEdit(version)"
+                                            >
+                                                Editar descripción
+                                            </button>
+                                        }
+                                    }
+                                </dd>
+                            </div>
+                            <div class="blog-details-sheet__facts-wide">
+                                <dt>Apartados afectados</dt>
+                                <dd>
+                                    @if (version.apartadosAfectados.length > 0) {
+                                        <ul class="blog-details-sheet__chips">
+                                            @for (section of version.apartadosAfectados; track section) {
+                                                <li>{{ section }}</li>
+                                            }
+                                        </ul>
+                                    } @else {
+                                        No especificados
+                                    }
+                                </dd>
+                            </div>
+                        </dl>
+
+                        @if (version.revisores.length > 0) {
+                            <ul class="blog-details-sheet__reviewers" aria-label="Revisores">
+                                @for (reviewer of version.revisores; track reviewer.usuarioId) {
+                                    <li [class.blog-details-sheet__reviewer--done]="reviewer.validadoEn">
+                                        <mat-icon aria-hidden="true">{{
+                                            reviewer.validadoEn ? 'check_circle' : 'schedule'
+                                        }}</mat-icon>
+                                        <span>{{ users.name(reviewer.usuarioId) }}</span>
+                                        @if (reviewer.validadoEn) {
+                                            <time [attr.datetime]="reviewer.validadoEn">
+                                                {{ reviewer.validadoEn | date: 'medium' }}
+                                            </time>
+                                        } @else {
+                                            <span class="blog-details-sheet__muted">Pendiente</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        @if (
+                            canReviewVersion(version) ||
+                            canPublishVersion(version) ||
+                            canReactivateVersion(version) ||
+                            canSubmitDraft(version) ||
+                            canManageVersions ||
+                            canDeleteVersion(version)
+                        ) {
+                            <div class="blog-details-sheet__version-actions">
+                                @if (canSubmitDraft(version)) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="filled"
+                                        color="primary"
+                                        size="sm"
+                                        icon="send"
+                                        [loading]="versionActionId() === version.id"
+                                        [disabled]="versionActionId() !== null"
+                                        (click)="submitDraft(version)"
+                                    >
+                                        Enviar a validación
+                                    </button>
+                                }
+                                @if (isDraft(version) && canEdit) {
+                                    <a
+                                        appButton
+                                        variant="outlined"
+                                        color="secondary"
+                                        size="sm"
+                                        icon="edit_note"
+                                        [routerLink]="editorLink"
+                                        (click)="dialogRef.close()"
+                                    >
+                                        Editar contenido
+                                    </a>
+                                }
+                                @if (canManageVersions) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="outlined"
+                                        color="secondary"
+                                        size="sm"
+                                        icon="content_copy"
+                                        [disabled]="versionActionId() !== null || hasDraft()"
+                                        [attr.title]="
+                                            hasDraft() ? 'Ya hay un borrador en curso: envíalo o elimínalo primero.' : null
+                                        "
+                                        (click)="duplicateVersion(version)"
+                                    >
+                                        Crear borrador desde esta
+                                    </button>
+                                }
+                                @if (canReviewVersion(version)) {
+                                    <a
+                                        appButton
+                                        variant="filled"
+                                        color="primary"
+                                        size="sm"
+                                        icon="fact_check"
+                                        [routerLink]="versionReviewLink(version)"
+                                    >
+                                        Revisar y validar
+                                    </a>
+                                }
+                                @if (canPublishVersion(version)) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="filled"
+                                        color="primary"
+                                        size="sm"
+                                        icon="publish"
+                                        [loading]="versionActionId() === version.id"
+                                        [disabled]="versionActionId() !== null"
+                                        (click)="publishVersion(version)"
+                                    >
+                                        Publicar versión
+                                    </button>
+                                }
+                                @if (canReactivateVersion(version)) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="outlined"
+                                        color="secondary"
+                                        size="sm"
+                                        icon="restore"
+                                        [loading]="versionActionId() === version.id"
+                                        [disabled]="versionActionId() !== null"
+                                        (click)="reactivateVersion(version)"
+                                    >
+                                        Reactivar
+                                    </button>
+                                }
+                                @if (canDeleteVersion(version)) {
+                                    <button
+                                        appButton
+                                        type="button"
+                                        variant="text"
+                                        color="error"
+                                        size="sm"
+                                        icon="delete"
+                                        [loading]="versionActionId() === version.id"
+                                        [disabled]="versionActionId() !== null"
+                                        (click)="deleteVersion(version)"
+                                    >
+                                        Eliminar
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    }
+</ng-template>
+
+<!-- ---------- Vistas ---------- -->
+<ng-template #visitsTpl>
+    @if (visitsError(); as message) {
+        <div class="blog-details-sheet__message blog-details-sheet__message--error" role="alert">
+            <span>{{ message }}</span>
+            <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadVisits()">
+                Reintentar
+            </button>
+        </div>
+    }
+
+    @if (visitsLoading() && visits() === null) {
+        <p class="blog-details-sheet__hint" role="status">Cargando vistas…</p>
+    } @else if (visits(); as summary) {
+        <div class="blog-details-sheet__stats">
+            <div class="blog-details-sheet__stat">
+                <span class="blog-details-sheet__stat-value">{{ summary.totalVistas }}</span>
+                <span class="blog-details-sheet__stat-label">Vistas totales</span>
+            </div>
+            <div class="blog-details-sheet__stat">
+                <span class="blog-details-sheet__stat-value">{{ summary.vistas.length }}</span>
+                <span class="blog-details-sheet__stat-label">Lectores identificados</span>
+            </div>
+            <div class="blog-details-sheet__stat">
+                <span class="blog-details-sheet__stat-value">{{ summary.vistasAnonimas }}</span>
+                <span class="blog-details-sheet__stat-label">Vistas anónimas</span>
+            </div>
+        </div>
+
+        @if (!canViewVisitDetail) {
+            <p class="blog-details-sheet__hint">
+                Tu perfil solo permite consultar los totales. El detalle por lector requiere el
+                permiso de detalle de vistas.
+            </p>
+        } @else if (sortedVisits().length === 0) {
+            <p class="blog-details-sheet__empty">Aún no hay lectores identificados.</p>
+        } @else {
+            <div class="blog-details-sheet__table-wrap">
+                <table class="blog-details-sheet__table">
+                    <caption class="visually-hidden">Detalle de vistas por lector</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Lector</th>
+                            <th scope="col" class="blog-details-sheet__numeric">Veces</th>
+                            <th scope="col">Primera vista</th>
+                            <th scope="col">Última vista</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (visit of sortedVisits(); track visit.usuarioId) {
+                            <tr>
+                                <th scope="row">{{ users.name(visit.usuarioId) }}</th>
+                                <td class="blog-details-sheet__numeric">{{ visit.veces }}</td>
+                                <td>{{ visit.primeraVez | date: 'short' }}</td>
+                                <td>{{ visit.ultimaVez | date: 'short' }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</ng-template>
+
+<!-- ---------- Visibilidad y destinos ---------- -->
+<ng-template #destinationsTpl>
+    <form class="blog-details-sheet__form" (ngSubmit)="saveDestinations()">
+        <app-blog-visibility-select [formControl]="visibilityControl" />
+
+        @if (supportsAudience) {
+            <section class="blog-details-sheet__audience" aria-labelledby="blog-details-sheet-audience">
+                <h3 id="blog-details-sheet-audience">Destinos</h3>
+                <p class="blog-details-sheet__hint">
+                    El documento se entrega a usuarios que coincidan con cualquiera de las áreas o
+                    cargos seleccionados.
+                    {{
+                        openToActiveUsers
+                            ? 'Sin destinos, queda disponible para todos los usuarios activos al publicarse.'
+                            : 'Sin destinos, se aplican las reglas de visibilidad e invitaciones.'
+                    }}
+                </p>
+                <app-multi-select
+                    label="Áreas destino"
+                    placeholder="Selecciona una o más áreas"
+                    [options]="areaOptions()"
+                    [searchable]="true"
+                    [ngModel]="areaIds()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="areaIds.set($event)"
+                    [disabled]="catalogLoading() || !catalogLoaded() || saving()"
+                />
+                <app-multi-select
+                    label="Cargos destino"
+                    placeholder="Selecciona uno o más cargos"
+                    [options]="cargoOptions()"
+                    [searchable]="true"
+                    [ngModel]="cargoIds()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="cargoIds.set($event)"
+                    [disabled]="catalogLoading() || !catalogLoaded() || saving()"
+                />
+                @if (catalogLoading()) {
+                    <p class="blog-details-sheet__hint" role="status">Cargando áreas y cargos…</p>
+                }
+            </section>
+        }
+
+        @if (destinationsError(); as message) {
+            <div class="blog-details-sheet__message blog-details-sheet__message--error" role="alert">
+                <span>{{ message }}</span>
+                @if (supportsAudience && !catalogLoaded() && !catalogLoading()) {
+                    <button appButton type="button" variant="text" color="secondary" size="sm" (click)="loadCatalog()">
+                        Reintentar
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="blog-details-sheet__form-actions">
+            <p class="blog-details-sheet__hint">
+                Se aplica de inmediato y no crea una versión nueva.
+            </p>
+            <button appButton type="button" variant="text" color="secondary" mat-dialog-close>
+                Cancelar
+            </button>
+            <button
+                appButton
+                type="submit"
+                variant="filled"
+                color="primary"
+                [loading]="saving()"
+                [disabled]="saving() || !hasDestinationChanges() || (supportsAudience && !catalogLoaded())"
+            >
+                Guardar cambios
+            </button>
+        </div>
+    </form>
+</ng-template>

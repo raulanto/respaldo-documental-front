@@ -1,0 +1,260 @@
+@let prefs = store.preferences();
+
+<div class="reading-bar" [class.reading-bar--no-track]="!prefs.mostrarProgreso">
+  <div class="reading-bar__row">
+    <div class="reading-bar__info">
+      <ng-content select="[readingStart]" />
+      @if (minutesLeft(); as left) {
+        <span class="reading-bar__chip">
+          <mat-icon aria-hidden="true">schedule</mat-icon>
+          {{ left }} min restantes
+        </span>
+      } @else if (readingMinutes() !== null) {
+        <span class="reading-bar__chip reading-bar__chip--done">
+          <mat-icon aria-hidden="true">task_alt</mat-icon>
+          Lectura completada
+        </span>
+      }
+      @if (prefs.mostrarProgreso) {
+        <span class="reading-bar__percent" aria-hidden="true">{{ percent() }}%</span>
+      }
+    </div>
+
+    <div class="reading-bar__end">
+    <ng-content select="[readingEnd]" />
+    <button
+      appButton
+      type="button"
+      variant="tonal"
+      color="primary"
+      size="sm"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="id"
+      (click)="openDialog()"
+    >
+      <mat-icon aria-hidden="true">text_fields</mat-icon>
+      Opciones de lectura
+      @if (store.isCustomized()) {
+        <span class="reading-bar__dot" aria-label="(personalizado)"></span>
+      }
+    </button>
+    </div>
+  </div>
+
+  @if (prefs.mostrarProgreso) {
+    <div
+      class="reading-bar__track"
+      role="progressbar"
+      aria-label="Avance de lectura"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+    >
+      <span class="reading-bar__fill" [style.transform]="'scaleX(' + progress() + ')'"></span>
+    </div>
+  }
+</div>
+
+<dialog
+  #dialog
+  class="reading-sheet"
+  [id]="id"
+  [attr.aria-labelledby]="id + '-title'"
+  (close)="onDialogClose()"
+  (click)="onDialogClick($event)"
+>
+  <div class="reading-sheet__surface">
+    <header class="reading-sheet__header">
+      <div>
+        <h2 [id]="id + '-title'">Opciones de lectura</h2>
+        <p>Solo cambian cómo lo ves tú y se recuerdan en este navegador.</p>
+      </div>
+      <button
+        appButton
+        type="button"
+        variant="text"
+        color="secondary"
+        aria-label="Cerrar opciones de lectura"
+        (click)="closeDialog()"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </header>
+
+    <div class="reading-sheet__body">
+      <!-- Vista previa en vivo: hereda las variables del artículo. -->
+      <figure class="reading-sheet__preview" aria-label="Vista previa del texto">
+        <p class="reading-sheet__preview-title">Así se verá el documento</p>
+        <p class="reading-sheet__preview-text">
+          La lectura cómoda depende del tamaño, el contraste y el espacio entre líneas. Ajusta
+          estas opciones hasta que el texto se lea sin esfuerzo.
+        </p>
+      </figure>
+
+      <section class="reading-sheet__section" aria-labelledby="{{ id }}-text">
+        <h3 [id]="id + '-text'">
+          <mat-icon aria-hidden="true">format_size</mat-icon>
+          Texto
+        </h3>
+
+        <div class="reading-sheet__size">
+          <button
+            type="button"
+            class="reading-sheet__size-btn"
+            aria-label="Reducir tamaño del texto"
+            [disabled]="prefs.escalaTexto <= scale.min"
+            (click)="changeScale(-1)"
+          >
+            <span class="reading-sheet__a reading-sheet__a--small" aria-hidden="true">A</span>
+          </button>
+          <div class="reading-sheet__range">
+            <input
+              type="range"
+              [min]="scale.min"
+              [max]="scale.max"
+              [step]="scale.step"
+              [value]="prefs.escalaTexto"
+              aria-label="Tamaño del texto"
+              [attr.aria-valuetext]="scalePercent()"
+              (input)="setScale($any($event.target).value)"
+            />
+            <output>{{ scalePercent() }}</output>
+          </div>
+          <button
+            type="button"
+            class="reading-sheet__size-btn"
+            aria-label="Aumentar tamaño del texto"
+            [disabled]="prefs.escalaTexto >= scale.max"
+            (click)="changeScale(1)"
+          >
+            <span class="reading-sheet__a reading-sheet__a--large" aria-hidden="true">A</span>
+          </button>
+        </div>
+
+        <app-button-toggle
+          label="Tipografía"
+          size="sm"
+          [fullWidth]="true"
+          [options]="fontOptions"
+          [ngModel]="prefs.fuente"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="set('fuente', $event)"
+        />
+        <app-button-toggle
+          label="Espacio entre letras"
+          size="sm"
+          [fullWidth]="true"
+          [options]="spacingOptions"
+          [ngModel]="prefs.espaciado"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="set('espaciado', $event)"
+        />
+      </section>
+
+      <section class="reading-sheet__section" aria-labelledby="{{ id }}-theme">
+        <h3 [id]="id + '-theme'">
+          <mat-icon aria-hidden="true">palette</mat-icon>
+          Apariencia
+        </h3>
+        <div class="reading-sheet__themes" role="radiogroup" [attr.aria-labelledby]="id + '-theme'">
+          @for (option of themeOptions; track option.value) {
+            <button
+              type="button"
+              role="radio"
+              class="reading-sheet__theme reading-sheet__theme--{{ option.value }}"
+              [class.reading-sheet__theme--active]="prefs.tema === option.value"
+              [attr.aria-checked]="prefs.tema === option.value"
+              (click)="set('tema', option.value)"
+            >
+              <span class="reading-sheet__theme-sample" aria-hidden="true">
+                <strong>Aa</strong>
+                <i></i><i></i>
+              </span>
+              <span class="reading-sheet__theme-label">{{ option.label }}</span>
+              @if (prefs.tema === option.value) {
+                <mat-icon class="reading-sheet__theme-check" aria-hidden="true">check_circle</mat-icon>
+              }
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="reading-sheet__section" aria-labelledby="{{ id }}-layout">
+        <h3 [id]="id + '-layout'">
+          <mat-icon aria-hidden="true">view_agenda</mat-icon>
+          Diseño
+        </h3>
+        <app-button-toggle
+          label="Interlineado"
+          size="sm"
+          [fullWidth]="true"
+          [options]="lineHeightOptions"
+          [ngModel]="prefs.interlineado"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="set('interlineado', $event)"
+        />
+        <app-button-toggle
+          label="Ancho de línea"
+          size="sm"
+          [fullWidth]="true"
+          [options]="widthOptions"
+          [ngModel]="prefs.ancho"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="set('ancho', $event)"
+        />
+        <app-button-toggle
+          label="Alineación"
+          size="sm"
+          [fullWidth]="true"
+          [options]="alignOptions"
+          [ngModel]="prefs.alineacion"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="set('alineacion', $event)"
+        />
+      </section>
+
+      <section class="reading-sheet__section" aria-labelledby="{{ id }}-focus">
+        <h3 [id]="id + '-focus'">
+          <mat-icon aria-hidden="true">center_focus_strong</mat-icon>
+          Concentración
+        </h3>
+        <div class="reading-sheet__switches">
+          <app-slide-toggle
+            [ngModel]="prefs.modoEnfoque"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="set('modoEnfoque', $event)"
+          >
+            Modo enfoque
+          </app-slide-toggle>
+          <p>Oculta índice, portada, autor y etiquetas.</p>
+          <app-slide-toggle
+            [ngModel]="prefs.mostrarProgreso"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="set('mostrarProgreso', $event)"
+          >
+            Barra de progreso
+          </app-slide-toggle>
+          <p>Muestra cuánto llevas leído y el tiempo restante.</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="reading-sheet__footer">
+      <button
+        appButton
+        type="button"
+        variant="text"
+        color="secondary"
+        [disabled]="!store.isCustomized()"
+        (click)="store.reset()"
+      >
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        Restablecer
+      </button>
+      <button appButton type="button" variant="filled" color="primary" (click)="closeDialog()">
+        Listo
+      </button>
+    </footer>
+  </div>
+</dialog>

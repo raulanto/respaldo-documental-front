@@ -1,0 +1,118 @@
+<main class="create-user">
+    <header class="create-user__header">
+        <div>
+            <p class="create-user__eyebrow">Administración</p>
+            <h1>Crear usuario</h1>
+            <p>Registra la cuenta y asigna su área, cargo y roles iniciales.</p>
+        </div>
+        @if (canViewUsers) {
+            <button appButton type="button" variant="text" color="primary" icon="arrow_back" (click)="goBack()">
+                Volver
+            </button>
+        }
+    </header>
+
+    <app-card
+        heading="Datos de la cuenta"
+        description="Completa los datos de acceso y selecciona las asignaciones iniciales."
+        variant="outlined"
+        [divided]="true"
+    >
+        <form class="create-user__form" [formGroup]="form" (ngSubmit)="onSubmit()">
+            @if (errorMessage()) {
+                <p class="create-user__message create-user__message--error" role="alert">
+                    {{ errorMessage() }}
+                </p>
+            }
+            @if (successMessage()) {
+                <p class="create-user__message create-user__message--success" role="status">
+                    {{ successMessage() }}
+                </p>
+            }
+            @if (catalogError()) {
+                <p class="create-user__message create-user__message--error" role="alert">
+                    No se pudieron cargar algunos catálogos: {{ catalogError() }}
+                </p>
+            } @else if (loadingCatalogs()) {
+                <p class="create-user__hint" role="status">Cargando áreas y roles…</p>
+            }
+
+            <app-input
+                label="Nombre de usuario"
+                formControlName="nombreUsuario"
+                prefixIcon="person"
+                [required]="true"
+                [maxLength]="50"
+                [errorMessage]="nombreUsuarioError"
+            />
+            <app-input
+                label="Correo electrónico"
+                type="email"
+                formControlName="correo"
+                prefixIcon="mail"
+                [required]="true"
+                [maxLength]="100"
+                [errorMessage]="correoError"
+            />
+            <div class="create-user__password">
+                <app-input
+                    class="create-user__password-input"
+                    label="Contraseña inicial (generada)"
+                    type="password"
+                    formControlName="password"
+                    prefixIcon="lock"
+                    [revealable]="false"
+                />
+                <button appButton type="button" variant="text" color="primary" (click)="copyPassword()">
+                    {{ passwordCopied() ? 'Copiada' : 'Copiar' }}
+                </button>
+                <button appButton type="button" variant="text" color="primary" (click)="regeneratePassword()">
+                    Generar otra
+                </button>
+            </div>
+            <p class="create-user__hint">
+                La contraseña se genera automáticamente. Cópiala para entregársela al usuario.
+            </p>
+
+            <div class="create-user__form-grid">
+                <app-select
+                    label="Área"
+                    placeholder="Sin área"
+                    formControlName="areaId"
+                    [options]="areaOptions()"
+                    [searchable]="true"
+                />
+                <app-select
+                    label="Cargo"
+                    placeholder="Sin cargo"
+                    formControlName="cargoId"
+                    [options]="cargoOptions()"
+                    [searchable]="true"
+                    [disabled]="form.controls.areaId.value === null || loadingCargos()"
+                />
+            </div>
+
+            @if (canAssignRoles()) {
+                <app-multi-select
+                    label="Roles"
+                    placeholder="Selecciona los roles iniciales"
+                    formControlName="roleIds"
+                    [options]="roleOptions()"
+                />
+            }
+
+            <div class="create-user__actions">
+                <button
+                    appButton
+                    type="submit"
+                    variant="filled"
+                    color="primary"
+                    [loading]="loading()"
+                    [disabled]="loading()"
+                >
+                    Crear usuario
+                </button>
+            </div>
+        </form>
+    </app-card>
+</main>

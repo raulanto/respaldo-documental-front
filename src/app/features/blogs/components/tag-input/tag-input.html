@@ -1,0 +1,63 @@
+<section class="blog-tag-input" (click)="focusSearch()">
+  <label class="blog-tag-input__label" [for]="inputId">Etiquetas</label>
+
+  <div class="blog-tag-input__chips">
+    <app-chips
+      [formControl]="tagsControl"
+      [inputVisible]="false"
+      [label]="null"
+      [disabled]="disabled()"
+      color="primary"
+    />
+  </div>
+
+  <div class="blog-tag-input__search">
+    <input
+      #tagInput
+      [id]="inputId"
+      type="text"
+      autocomplete="off"
+      placeholder="Busca o escribe una etiqueta y presiona Enter"
+      [value]="query()"
+      [disabled]="disabled() || creating()"
+      role="combobox"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="suggestions().length > 0"
+      [attr.aria-controls]="suggestions().length > 0 ? listboxId : null"
+      [attr.aria-activedescendant]="activeSuggestionId()"
+      (input)="onQueryChange($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur()"
+    />
+
+    @if (suggestions().length > 0) {
+      <ul [id]="listboxId" class="blog-tag-input__suggestions" role="listbox" aria-label="Etiquetas sugeridas">
+        @for (tag of suggestions(); track tag.id; let index = $index) {
+          <li
+            [id]="optionId(index)"
+            role="option"
+            [attr.aria-selected]="activeIndex() === index"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectSuggestion(tag)"
+          >
+            {{ tag.nombre }}
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="blog-tag-input__hint" role="status">Cargando etiquetas…</p>
+  } @else if (query().trim() && !hasExactSuggestion()) {
+    <p class="blog-tag-input__hint">Presiona Enter para crear «{{ query().trim() }}».</p>
+  }
+
+  @if (creating()) {
+    <p class="blog-tag-input__hint" role="status">Creando etiqueta…</p>
+  }
+
+  @if (error(); as message) {
+    <p class="blog-tag-input__error" role="alert">{{ message }}</p>
+  }
+</section>

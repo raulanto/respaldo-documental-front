@@ -1,0 +1,413 @@
+:host {
+    display: block;
+}
+
+.review-groups {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    color: var(--mat-sys-on-surface);
+
+    h1,
+    h2 {
+        margin: 0;
+    }
+
+    h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+}
+
+// ---- Encabezado ----
+.review-groups__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.review-groups__eyebrow {
+    margin: 0 0 0.35rem;
+    color: var(--mat-sys-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.review-groups__lead {
+    max-width: 58rem;
+    margin: 0.4rem 0 0;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.review-groups__header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.review-groups__muted {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+// ---- Crear grupo ----
+.review-groups__create {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.25rem;
+    border: 1px solid var(--mat-sys-primary);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface));
+}
+
+.review-groups__create-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+    // Reserva la línea del error para que el botón no salte.
+    --app-field-footer-height: 1.375rem;
+
+    app-input {
+        flex: 1 1 16rem;
+        max-width: 28rem;
+    }
+
+    > button {
+        margin-top: 0.25rem;
+    }
+}
+
+// ---- Mensajes ----
+.review-groups__message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+
+    > span {
+        flex: 1 1 14rem;
+    }
+}
+
+.review-groups__message--error {
+    color: var(--mat-sys-on-error-container);
+    background: var(--mat-sys-error-container);
+}
+
+.review-groups__message--warning {
+    color: var(--mat-sys-on-surface);
+    background: color-mix(in srgb, var(--app-warning, #b26a00) 14%, var(--mat-sys-surface));
+}
+
+// ---- Resumen ----
+.review-groups__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
+}
+
+.review-groups__stat {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 0.875rem;
+    color: inherit;
+    background: var(--mat-sys-surface);
+    font: inherit;
+    text-align: left;
+}
+
+.review-groups__stat--action {
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:not(:disabled):hover {
+        border-color: var(--mat-sys-outline);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+    }
+}
+
+.review-groups__stat--warning {
+    border-color: color-mix(in srgb, var(--app-warning, #b26a00) 55%, transparent);
+    background: color-mix(in srgb, var(--app-warning, #b26a00) 8%, var(--mat-sys-surface));
+}
+
+.review-groups__stat-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.review-groups__stat-label {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.8125rem;
+}
+
+// ---- Barra de herramientas ----
+.review-groups__list {
+    display: grid;
+    gap: 0.875rem;
+}
+
+.review-groups__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.review-groups__search {
+    flex: 0 1 22rem;
+    min-width: min(100%, 16rem);
+}
+
+.review-groups__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.review-groups__filter-count {
+    min-width: 1.25rem;
+    margin-left: 0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+// ---- Tabla ----
+.review-groups__table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 1rem;
+}
+
+.review-groups__table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+
+    th,
+    td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        vertical-align: middle;
+    }
+
+    thead th {
+        color: var(--mat-sys-on-surface-variant);
+        background: var(--mat-sys-surface-container-low);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    tbody th {
+        min-width: 14rem;
+        font-weight: 400;
+    }
+
+    tbody tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    tbody tr:hover {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 3%, transparent);
+    }
+}
+
+.review-groups__row--inactive .review-groups__name-text {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.review-groups__name {
+    display: grid;
+    gap: 0.125rem;
+}
+
+.review-groups__name-text {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.review-groups__rename {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 26rem;
+    --app-field-footer-height: 1.25rem;
+}
+
+.review-groups__rename-actions {
+    display: flex;
+    gap: 0.375rem;
+}
+
+.review-groups__members {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: inherit;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--mat-sys-outline-variant);
+        background: var(--mat-sys-surface-container-low);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+    }
+}
+
+.review-groups__avatars {
+    display: inline-flex;
+
+    > * + * {
+        margin-left: -0.5rem;
+    }
+
+    app-avatar {
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px var(--mat-sys-surface);
+    }
+}
+
+.review-groups__avatar-more {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: var(--mat-sys-on-surface-variant);
+    background: var(--mat-sys-surface-container-high);
+    box-shadow: 0 0 0 2px var(--mat-sys-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.review-groups__members-text {
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.review-groups__actions-cell {
+    width: 1%;
+}
+
+.review-groups__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+// ---- Vacíos ----
+.review-groups__empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.625rem;
+    padding: 2.5rem 1rem;
+    border: 1px dashed var(--mat-sys-outline-variant);
+    border-radius: 1rem;
+    color: var(--mat-sys-on-surface-variant);
+    text-align: center;
+
+    mat-icon {
+        width: 2.25rem;
+        height: 2.25rem;
+        font-size: 2.25rem;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.review-groups__back {
+    width: fit-content;
+    color: var(--mat-sys-primary);
+}
+
+.review-groups__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+// En pantallas angostas cada fila se apila como tarjeta en lugar de desplazar la tabla.
+@media (max-width: 640px) {
+    .review-groups__table-wrap {
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .review-groups__table {
+        thead {
+            display: none;
+        }
+
+        tbody {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        tr {
+            display: grid;
+            gap: 0.5rem;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: 0.875rem;
+        }
+
+        tbody th,
+        td {
+            min-width: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        tbody tr:hover {
+            background: none;
+        }
+    }
+
+    .review-groups__actions-cell {
+        width: auto;
+    }
+
+    .review-groups__actions {
+        justify-content: flex-start;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+}

@@ -1,0 +1,65 @@
+@switch (variant()) {
+  @case ('tarjeta') {
+    <app-card
+      class="document-status"
+      heading="Estado del documento"
+      [headingLevel]="2"
+      variant="outlined"
+      padding="sm"
+    >
+      <div class="es-tarjeta__row">
+        <app-badge variant="tonal" [color]="aprobacionColor()">{{ aprobacionLabel() }}</app-badge>
+        @if (versionBadgeLabel()) {
+          <app-badge variant="tonal" [color]="versionColor()">{{ versionBadgeLabel() }}</app-badge>
+        }
+        @if (grupoRevisor()) {
+          <span>Grupo revisor: {{ grupoRevisor() }}</span>
+        }
+      </div>
+    </app-card>
+  }
+  @case ('compacta') {
+    <div class="document-status es-compacta">
+      <app-badge variant="tonal" [color]="aprobacionColor()">{{ aprobacionLabel() }}</app-badge>
+      @if (versionBadgeLabel()) {
+        <app-badge variant="tonal" [color]="versionColor()">{{ versionBadgeLabel() }}</app-badge>
+      }
+      @if (grupoRevisor()) {
+        <span>{{ grupoRevisor() }}</span>
+      }
+    </div>
+  }
+  @case ('apilada') {
+    <div class="document-status es-apilada">
+      <div><span>Aprobación</span><app-badge variant="tonal" [color]="aprobacionColor()">{{ aprobacionLabel() }}</app-badge></div>
+      @if (versionBadgeLabel()) {
+        <div><span>Versión</span><app-badge variant="tonal" [color]="versionColor()">{{ versionBadgeLabel() }}</app-badge></div>
+      }
+      @if (grupoRevisor()) {
+        <div><span>Grupo revisor</span><span>{{ grupoRevisor() }}</span></div>
+      }
+    </div>
+  }
+  @case ('minimo') {
+    <p class="document-status es-minimo">
+      {{ aprobacionLabel() }}
+      @if (versionBadgeLabel()) {
+        · {{ versionBadgeLabel() }}
+      }
+      @if (grupoRevisor()) {
+        · Grupo revisor: {{ grupoRevisor() }}
+      }
+    </p>
+  }
+  @case ('banner') {
+    <div class="document-status es-banner">
+      <app-badge variant="filled" [color]="aprobacionColor()">{{ aprobacionLabel() }}</app-badge>
+      @if (versionBadgeLabel()) {
+        <strong>{{ versionBadgeLabel() }}</strong>
+      }
+      @if (grupoRevisor()) {
+        <span>{{ grupoRevisor() }}</span>
+      }
+    </div>
+  }
+}

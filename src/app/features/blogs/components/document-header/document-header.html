@@ -1,0 +1,77 @@
+@switch (variant()) {
+  @case ('tarjeta') {
+    <header class="document-header th-tarjeta">
+      @if (visibleClassificationFields().length > 0) {
+        <dl class="document-header__classification">
+          @for (field of visibleClassificationFields(); track field.label) {
+            <div><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
+          }
+        </dl>
+      }
+      @if (showTitulo()) {
+        <h1>{{ titulo() }}</h1>
+      }
+      @if (showDescripcion()) {
+        <p class="document-header__description">{{ descripcion() }}</p>
+      }
+    </header>
+  }
+  @case ('minimo') {
+    <header class="document-header th-minimo">
+      @if (classificationSummary()) {
+        <p class="th-minimo__meta">{{ classificationSummary() }}</p>
+      }
+      @if (showTitulo()) {
+        <h1 class="th-minimo__title">{{ titulo() }}</h1>
+      }
+      @if (showDescripcion()) {
+        <p class="document-header__description">{{ descripcion() }}</p>
+      }
+    </header>
+  }
+  @case ('insignias') {
+    <header class="document-header th-insignias">
+      @if (visibleClassificationFields().length > 0) {
+        <div class="th-insignias__row">
+          @for (field of visibleClassificationFields(); track field.label) {
+            <app-badge variant="outlined" color="secondary">{{ field.label }}: {{ field.value }}</app-badge>
+          }
+        </div>
+      }
+      @if (showTitulo()) {
+        <h1>{{ titulo() }}</h1>
+      }
+      @if (showDescripcion()) {
+        <p class="document-header__description">{{ descripcion() }}</p>
+      }
+    </header>
+  }
+  @case ('banner') {
+    <header class="document-header th-banner">
+      <div class="th-banner__bar">
+        @if (showTitulo()) {
+          <h1>{{ titulo() }}</h1>
+        }
+      </div>
+      @if (showDescripcion()) {
+        <p class="document-header__description">{{ descripcion() }}</p>
+      }
+      @if (classificationSummary()) {
+        <p class="th-banner__meta">{{ classificationSummary() }}</p>
+      }
+    </header>
+  }
+  @case ('centrado') {
+    <header class="document-header th-centrado">
+      @if (showTitulo()) {
+        <h1>{{ titulo() }}</h1>
+      }
+      @if (showDescripcion()) {
+        <p class="document-header__description">{{ descripcion() }}</p>
+      }
+      @if (classificationSummary()) {
+        <p class="th-centrado__meta">{{ classificationSummary() }}</p>
+      }
+    </header>
+  }
+}

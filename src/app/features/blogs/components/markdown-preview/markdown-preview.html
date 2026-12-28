@@ -1,0 +1,92 @@
+<section class="markdown-preview" lang="es">
+  @if (pluginError()) {
+  <p class="markdown-preview__error" role="alert">{{ pluginError() }}</p>
+  } @else if (!pluginsReady()) {
+  <p class="markdown-preview__loading" role="status">Preparando vista previa…</p>
+  }
+
+  <div
+    class="markdown-preview__layout"
+    [class.markdown-preview__layout--toc-top]="tocPosition() === 'superior'"
+    [class.markdown-preview__layout--split]="tocPosition() === 'dividido'"
+  >
+    @if (showToc() && tocPosition() !== 'dividido' && toc().length > 0) {
+    <nav #tocNav class="markdown-preview__toc" aria-label="Índice del contenido">
+      <h2>En este artículo</h2>
+      <ol>
+        @for (item of toc(); track item.id) {
+        <li [style.--toc-level]="item.level">
+          <a
+            [href]="tocHref(item.id)"
+            [class.markdown-preview__toc-link--active]="activeId() === item.id"
+            [attr.aria-current]="activeId() === item.id ? 'location' : null"
+            [attr.data-toc-id]="item.id"
+            (click)="onTocLinkClick(item.id)"
+          >{{ item.label }}</a>
+        </li>
+        }
+      </ol>
+    </nav>
+    }
+
+    @if (showToc() && tocPosition() === 'dividido' && tocTop().length > 0) {
+    <nav #tocNav class="markdown-preview__toc markdown-preview__toc--top" aria-label="Índice del contenido">
+      <h2>En este artículo</h2>
+      <ol>
+        @for (item of tocTop(); track item.id) {
+        <li [style.--toc-level]="1">
+          <a
+            [href]="tocHref(item.id)"
+            [class.markdown-preview__toc-link--active]="currentBlockId() === item.id"
+            [attr.aria-current]="currentBlockId() === item.id ? 'page' : null"
+            [attr.data-toc-id]="item.id"
+            (click)="onChapterLinkClick($event, item.id)"
+          >{{ item.label }}</a>
+        </li>
+        }
+      </ol>
+    </nav>
+    }
+
+    <div class="markdown-preview__content-wrap">
+      <div #content class="markdown-preview__content" (click)="onContentClick($event)"
+        (keydown)="onContentKeydown($event)">
+        <markdown [data]="markdown()" [disableSanitizer]="false" [emoji]="pluginsReady()" [katex]="pluginsReady()"
+          [mermaid]="pluginsReady()" [mermaidOptions]="mermaidOptions()" [clipboard]="pluginsReady()"
+          (ready)="onMarkdownReady()" (error)="onMarkdownError($event)" />
+      </div>
+
+      @if (tocPosition() === 'dividido' && (prevTopId() || nextTopId())) {
+      <nav class="markdown-preview__chapter-nav" aria-label="Navegación entre secciones">
+        @if (prevTopId(); as id) {
+        <a class="markdown-preview__chapter-nav-link" [href]="tocHref(id)" (click)="onChapterLinkClick($event, id)">← Anterior</a>
+        } @else { <span></span> }
+        @if (nextTopId(); as id) {
+        <a class="markdown-preview__chapter-nav-link" [href]="tocHref(id)" (click)="onChapterLinkClick($event, id)">Siguiente →</a>
+        }
+      </nav>
+      }
+    </div>
+
+    @if (showToc() && tocPosition() === 'dividido' && tocRest().length > 0) {
+    <nav class="markdown-preview__toc markdown-preview__toc--sub" aria-label="Subíndice de la sección">
+      <h2>En esta sección</h2>
+      <ol>
+        @for (item of tocRest(); track item.id) {
+        <li [style.--toc-level]="item.level - topLevel()">
+          <a
+            [href]="tocHref(item.id)"
+            [class.markdown-preview__toc-link--active]="activeId() === item.id"
+            [attr.aria-current]="activeId() === item.id ? 'location' : null"
+            [attr.data-toc-id]="item.id"
+            (click)="onTocLinkClick(item.id)"
+          >{{ item.label }}</a>
+        </li>
+        }
+      </ol>
+    </nav>
+    }
+  </div>
+
+  <app-image-viewer [images]="images()" />
+</section>

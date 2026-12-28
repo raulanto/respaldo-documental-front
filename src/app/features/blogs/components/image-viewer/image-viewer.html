@@ -1,0 +1,148 @@
+<dialog
+  #dialog
+  class="image-viewer"
+  aria-label="Visor de imágenes"
+  aria-roledescription="visor de imágenes"
+  (close)="onDialogClose()"
+  (click)="onBackdropClick($event)"
+  (keydown)="onKeydown($event)"
+>
+  @if (current(); as image) {
+    <header class="image-viewer__toolbar">
+      <div class="image-viewer__title">
+        @if (hasMany()) {
+          <span class="image-viewer__counter" aria-live="polite">{{ index() + 1 }} / {{ total() }}</span>
+        }
+        <span class="image-viewer__name" [title]="image.alt || fileName(image)">
+          {{ image.alt || fileName(image) }}
+        </span>
+      </div>
+
+      <div class="image-viewer__actions" role="toolbar" aria-label="Controles de imagen">
+        <button type="button" class="image-viewer__btn" aria-label="Alejar" title="Alejar (−)"
+          [disabled]="!canZoomOut()" (click)="zoomOut()">
+          <mat-icon aria-hidden="true">zoom_out</mat-icon>
+        </button>
+        <button type="button" class="image-viewer__zoom" title="Ver completa (0)" (click)="resetView()"
+          [attr.aria-label]="'Zoom ' + zoomPercent() + '. Ver imagen completa'">
+          {{ zoomPercent() }}
+        </button>
+        <button type="button" class="image-viewer__btn" aria-label="Acercar" title="Acercar (+)"
+          [disabled]="!canZoomIn()" (click)="zoomIn()">
+          <mat-icon aria-hidden="true">zoom_in</mat-icon>
+        </button>
+        <button type="button" class="image-viewer__btn" aria-label="Ver imagen completa"
+          title="Ajustar a la pantalla (F)" [disabled]="isFit()" (click)="resetView()">
+          <mat-icon aria-hidden="true">fit_screen</mat-icon>
+        </button>
+        <span class="image-viewer__divider" aria-hidden="true"></span>
+        <button type="button" class="image-viewer__btn" aria-label="Rotar 90 grados" title="Rotar (R)"
+          (click)="rotate()">
+          <mat-icon aria-hidden="true">rotate_right</mat-icon>
+        </button>
+        @if (hasMany()) {
+          <button type="button" class="image-viewer__btn image-viewer__btn--hide-sm"
+            [attr.aria-pressed]="showThumbnails()"
+            [attr.aria-label]="showThumbnails() ? 'Ocultar miniaturas' : 'Mostrar miniaturas'"
+            [title]="showThumbnails() ? 'Ocultar miniaturas' : 'Mostrar miniaturas'"
+            (click)="toggleThumbnails()">
+            <mat-icon aria-hidden="true">{{ showThumbnails() ? 'view_carousel' : 'view_day' }}</mat-icon>
+          </button>
+        }
+        <a class="image-viewer__btn" [href]="image.src" target="_blank" rel="noopener noreferrer"
+          aria-label="Abrir imagen original en otra pestaña" title="Abrir original">
+          <mat-icon aria-hidden="true">open_in_new</mat-icon>
+        </a>
+        <a class="image-viewer__btn" [href]="image.src" [attr.download]="fileName(image)"
+          aria-label="Descargar imagen" title="Descargar">
+          <mat-icon aria-hidden="true">download</mat-icon>
+        </a>
+        <span class="image-viewer__divider" aria-hidden="true"></span>
+        <button type="button" class="image-viewer__btn image-viewer__btn--close" aria-label="Cerrar visor"
+          title="Cerrar (Esc)" (click)="close()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+    </header>
+
+    <div
+      #stage
+      class="image-viewer__stage"
+      [class.image-viewer__stage--zoomed]="zoomed()"
+      [class.image-viewer__stage--dragging]="dragging()"
+      (wheel)="onWheel($event)"
+      (dblclick)="onDoubleClick($event)"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+    >
+      @if (loading() && !failed()) {
+        <div class="image-viewer__status" role="status">
+          <span class="image-viewer__spinner" aria-hidden="true"></span>
+          Cargando imagen…
+        </div>
+      }
+      @if (failed()) {
+        <div class="image-viewer__status image-viewer__status--error" role="alert">
+          <mat-icon aria-hidden="true">broken_image</mat-icon>
+          No se pudo cargar la imagen.
+          <a [href]="image.src" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña</a>
+        </div>
+      } @else {
+        <img
+          #viewerImage
+          class="image-viewer__image"
+          [class.image-viewer__image--loading]="loading()"
+          [src]="image.src"
+          [alt]="image.alt"
+          [style.transform]="transform()"
+          draggable="false"
+          (load)="onImageLoad()"
+          (error)="onImageError()"
+        />
+      }
+
+      @if (hasMany()) {
+        <button type="button" class="image-viewer__nav image-viewer__nav--prev" aria-label="Imagen anterior"
+          title="Anterior (←)" (click)="previous()">
+          <mat-icon aria-hidden="true">chevron_left</mat-icon>
+        </button>
+        <button type="button" class="image-viewer__nav image-viewer__nav--next" aria-label="Imagen siguiente"
+          title="Siguiente (→)" (click)="next()">
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      }
+    </div>
+
+    <footer class="image-viewer__footer">
+      @if (image.alt) {
+        <p class="image-viewer__caption">{{ image.alt }}</p>
+      }
+      @if (hasMany() && showThumbnails()) {
+        <ol class="image-viewer__thumbs" aria-label="Imágenes del documento">
+          @for (thumb of images(); track $index) {
+            <li>
+              <button
+                type="button"
+                class="image-viewer__thumb"
+                [class.image-viewer__thumb--active]="$index === index()"
+                [attr.aria-current]="$index === index() ? 'true' : null"
+                [attr.aria-label]="'Ver imagen ' + ($index + 1) + (thumb.alt ? ': ' + thumb.alt : '')"
+                (click)="goTo($index)"
+              >
+                <img [src]="thumb.src" alt="" loading="lazy" draggable="false" />
+              </button>
+            </li>
+          }
+        </ol>
+      }
+      <p class="image-viewer__hint" aria-hidden="true">
+        Doble clic o rueda para acercar · arrastra para moverte
+        @if (hasMany()) {
+          · ← → para cambiar de imagen
+        }
+      </p>
+    </footer>
+  }
+</dialog>

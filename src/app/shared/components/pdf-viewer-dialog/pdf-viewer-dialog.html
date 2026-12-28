@@ -1,0 +1,69 @@
+<div class="flex flex-col h-full bg-[#323639] text-white relative">
+  <div class="flex items-center justify-between p-3 bg-[#202124] shadow-md z-10 border-b border-gray-700">
+    <div class="flex items-center gap-3">
+      <button mat-icon-button (click)="close()" matTooltip="Cerrar" class="text-gray-300 hover:text-white">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h2 class="text-base font-medium m-0 flex items-center gap-2 text-white">
+        <mat-icon style="color: #ea4335;">picture_as_pdf</mat-icon>
+        {{ data.fileName || 'Reporte.pdf' }}
+      </h2>
+    </div>
+    <div class="flex items-center gap-2">
+      @if (viewerSettings.permitirDescargar) {
+        <button
+          mat-icon-button
+          (click)="downloadPdf()"
+          [disabled]="downloading()"
+          matTooltip="Descargar"
+          class="text-gray-300 hover:text-white"
+        >
+          <mat-icon>download</mat-icon>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="flex-grow p-0 overflow-hidden relative bg-[#323639]">
+    <ngx-extended-pdf-viewer
+      class="block w-full h-full absolute inset-0"
+      [src]="src()"
+      [showToolbar]="viewerSettings.mostrarBarraHerramientas"
+      [showSidebarButton]="viewerSettings.mostrarIndice"
+      [sidebarVisible]="false"
+      [showFindButton]="viewerSettings.mostrarBuscador"
+      [showPrintButton]="viewerSettings.permitirImprimir"
+      [showDownloadButton]="false"
+      [showOpenFileButton]="false"
+      [textLayer]="viewerSettings.permitirCopiarTexto"
+      [showRotateButton]="viewerSettings.permitirRotar"
+      [showZoomButtons]="viewerSettings.mostrarControlesZoom"
+      [showPagingButtons]="viewerSettings.mostrarNavegacionPaginas"
+      [showPageNumber]="viewerSettings.mostrarNavegacionPaginas"
+      [showPresentationModeButton]="viewerSettings.permitirModoPresentacion"
+      [zoom]="viewerSettings.zoomInicial"
+      (pdfLoadingStarts)="onLoadingStarts()"
+      (progress)="onProgress($event.percent)"
+      (pdfLoaded)="onLoaded()"
+      (pdfLoadingFailed)="onLoadingFailed()"
+    ></ngx-extended-pdf-viewer>
+
+    @if (loadState() === 'loading') {
+      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#323639] text-gray-300" role="status">
+        <span class="pdf-dialog-spinner" aria-hidden="true"></span>
+        <span>Cargando documento{{ loadPercent() > 0 ? ' · ' + loadPercent() + '%' : '…' }}</span>
+      </div>
+    } @else if (loadState() === 'error') {
+      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#323639] text-red-300" role="alert">
+        <span>No se pudo cargar la vista previa del PDF.</span>
+        <button
+          type="button"
+          class="rounded-full border border-red-300 px-4 py-1.5 text-red-300 hover:bg-red-300/10"
+          (click)="retry()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+  </div>
+</div>

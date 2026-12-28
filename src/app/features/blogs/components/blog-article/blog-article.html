@@ -1,0 +1,198 @@
+<article
+  #article
+  class="blog-article"
+  [class.blog-article--themed]="readingThemeActive()"
+  [class.blog-article--focus]="focusMode()"
+  [style]="articleStyleVars()"
+>
+  <app-reading-settings
+    class="blog-article__reading"
+    [readingMinutes]="readingMinutes()"
+    [progress]="readingProgress()"
+  >
+    <ng-container ngProjectAs="[readingStart]"><ng-content select="[readerStart]" /></ng-container>
+    <ng-container ngProjectAs="[readingEnd]"><ng-content select="[readerEnd]" /></ng-container>
+  </app-reading-settings>
+
+  @if (blog().portadaUrl && (reviewMode() || !focusMode())) {
+    <img
+      class="blog-article__cover"
+      [class.blog-article__cover--full]="reviewMode()"
+      [src]="blog().portadaUrl"
+      [alt]="reviewMode() ? 'Portada de ' + blog().titulo : ''"
+      loading="lazy"
+    />
+  }
+
+  <app-document-header
+    [variant]="headerStyle()"
+    [visibility]="headerVisibility()"
+    [titulo]="blog().titulo"
+    [descripcion]="blog().descripcion"
+    [codigo]="blog().codigo"
+    [tipoProceso]="blog().tipoProceso"
+    [macroproceso]="blog().macroproceso"
+    [proceso]="blog().proceso"
+    [subproceso]="blog().subproceso"
+  />
+
+  @if (showEstado()) {
+    <app-document-status
+      class="blog-article__status"
+      [variant]="estadoStyle()"
+      [aprobacionLabel]="aprobacionLabel()"
+      [aprobacionColor]="aprobacionColor()"
+      [version]="version()"
+      [versionEstadoLabel]="versionEstadoLabel()"
+      [versionColor]="versionColor()"
+      [grupoRevisor]="grupoRevisor()"
+    />
+  }
+
+  @if (changeLog().length > 0) {
+    <app-change-log class="blog-article__change-log" [entries]="changeLog()" />
+  }
+
+  @if (reviewMode() || !focusMode()) {
+  <div class="blog-article__metadata">
+    @if (blog().autor; as author) {
+      <span class="blog-article__author">
+        <app-avatar size="sm" [label]="users.resolve(author.id, author.nombreUsuario)" [imageUrl]="users.photo(author.id)" />
+        Por {{ users.resolve(author.id, author.nombreUsuario) }}
+      </span>
+    }
+    <time [attr.datetime]="blog().actualizadoEn || blog().creadoEn">
+      {{ (blog().actualizadoEn || blog().creadoEn) | date: 'mediumDate' }}
+    </time>
+  </div>
+  @if (blog().etiquetas.length > 0) {
+    <nav class="blog-article__tags" aria-label="Etiquetas del blog">
+      @for (tag of blog().etiquetas; track tag) {
+        @if (reviewMode() || publicMode()) {
+          <span class="blog-article__tag">{{ tag }}</span>
+        } @else {
+          <a [routerLink]="['/blogs']" [queryParams]="{ etiqueta: tag }">{{ tag }}</a>
+        }
+      }
+    </nav>
+  }
+  }
+
+  @if (showContentToggle()) {
+    <div class="blog-article__content-toggle" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeContentView() === 'pdf'"
+        [class.blog-article__content-toggle-btn--active]="activeContentView() === 'pdf'"
+        class="blog-article__content-toggle-btn"
+        (click)="setContentView('pdf')"
+      >
+        PDF
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeContentView() === 'markdown'"
+        [class.blog-article__content-toggle-btn--active]="activeContentView() === 'markdown'"
+        class="blog-article__content-toggle-btn"
+        (click)="setContentView('markdown')"
+      >
+        Texto
+      </button>
+    </div>
+  }
+
+  @if (activeContentView() === 'pdf' && contenidoPdfUrl(); as pdfUrl) {
+    <div class="blog-article__pdf">
+      <div class="blog-article__pdf-toolbar">
+        @if (canDownloadPdf()) {
+          <button
+            type="button"
+            class="blog-article__pdf-download"
+            [disabled]="downloadingPdf()"
+            (click)="downloadPdf()"
+          >
+            Descargar PDF
+          </button>
+        }
+        <button type="button" class="blog-article__pdf-fullscreen" (click)="openPdfFullscreen()">
+          Pantalla completa
+        </button>
+      </div>
+      @if (isBrowser) {
+        <div class="blog-article__pdf-frame">
+          <ngx-extended-pdf-viewer
+            class="blog-article__pdf-viewer"
+            [src]="pdfUrl"
+            [showToolbar]="pdfViewerSettings().mostrarBarraHerramientas"
+            [showSidebarButton]="pdfViewerSettings().mostrarIndice"
+            [sidebarVisible]="false"
+            [showFindButton]="pdfViewerSettings().mostrarBuscador"
+            [showPrintButton]="canPrintPdf()"
+            [showDownloadButton]="false"
+            [showOpenFileButton]="false"
+            [textLayer]="pdfViewerSettings().permitirCopiarTexto"
+            [showRotateButton]="pdfViewerSettings().permitirRotar"
+            [showZoomButtons]="pdfViewerSettings().mostrarControlesZoom"
+            [showPagingButtons]="pdfViewerSettings().mostrarNavegacionPaginas"
+            [showPageNumber]="pdfViewerSettings().mostrarNavegacionPaginas"
+            [showPresentationModeButton]="pdfViewerSettings().permitirModoPresentacion"
+            [zoom]="pdfViewerSettings().zoomInicial"
+            (pdfLoadingStarts)="onPdfLoadingStarts()"
+            (progress)="onPdfProgress($event.percent)"
+            (pdfLoaded)="onPdfLoaded()"
+            (pdfLoadingFailed)="onPdfLoadingFailed()"
+          ></ngx-extended-pdf-viewer>
+
+          @if (pdfLoadState() === 'loading') {
+            <div class="blog-article__pdf-status" role="status">
+              <span class="blog-article__pdf-spinner" aria-hidden="true"></span>
+              <span>Cargando documento{{ pdfLoadPercent() > 0 ? ' · ' + pdfLoadPercent() + '%' : '…' }}</span>
+            </div>
+          } @else if (pdfLoadState() === 'error') {
+            <div class="blog-article__pdf-status blog-article__pdf-status--error" role="alert">
+              <span>No se pudo cargar la vista previa del PDF.</span>
+              <button type="button" class="blog-article__pdf-retry" (click)="retryPdf()">
+                Reintentar
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <!-- El visor solo corre en el navegador (manipula el DOM directamente); en SSR
+             basta con el enlace de descarga de arriba hasta que hidrate. -->
+        <p class="blog-article__pdf-status">Cargando documento…</p>
+      }
+    </div>
+  } @else {
+    <app-markdown-preview
+      [markdown]="blog().contenidoMd"
+      [showToc]="mostrarIndice()"
+      [tocPosition]="tocPosition()"
+    />
+  }
+
+  @if (showAcuse()) {
+    <div class="blog-article__acuse">
+      @if (acuseDone()) {
+        <p class="blog-article__acuse-done">Marcaste esta circular como enterado.</p>
+      } @else {
+        <button
+          appButton
+          type="button"
+          variant="outlined"
+          color="primary"
+          [loading]="acuseSaving()"
+          [disabled]="acuseSaving()"
+          (click)="registerAcuse()"
+        >
+          Marcar como enterado
+        </button>
+        @if (acuseError(); as message) {
+          <p class="blog-article__acuse-error" role="alert">{{ message }}</p>
+        }
+      }
+    </div>
+  }
+</article>

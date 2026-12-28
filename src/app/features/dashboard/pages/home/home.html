@@ -1,0 +1,78 @@
+<app-page-header class="home-header" [title]="pageContent().company || 'Resguardo Documental'"
+    [description]="pageContent().tagline" [breadcrumbs]="[{ label: 'Inicio', icon: 'home' }]" variant="filled">
+    <span appHeaderSubtitle class="home-greeting">{{ greeting() }}</span>
+</app-page-header>
+
+<div class="mb-6 w-full sticky top-0 z-10">
+    <div class="mb-6 w-full sticky top-[72px] z-20">
+        <app-pill-tabs [tabs]="sections" [(activeTabId)]="activeTab" align="start" [sticky]="true" [stickyTop]="72">
+        </app-pill-tabs>
+    </div>
+</div>
+
+<main class="home">
+    <!-- Misión y visión con diseño Hero / Contenedores prominentes -->
+    <section id="identidad" class="home__grid home__grid--2" aria-label="Misión y visión">
+        <app-card class="reveal feature-card" variant="filled" color="surface" heading="Misión"
+            description="Lo que hacemos y para quién" leadingIcon="flag" [fullHeight]="true">
+            <p class="statement statement--bold">{{ pageContent().mission }}</p>
+        </app-card>
+
+        <app-card class="reveal feature-card" style="--d: 80ms" variant="filled" color="surface" heading="Visión"
+            description="Hacia dónde vamos" leadingIcon="visibility" [fullHeight]="true">
+            <p class="statement statement--bold">{{ pageContent().vision }}</p>
+        </app-card>
+    </section>
+
+    <!-- Valores con estilo M3 de selección -->
+    <section id="valores" class="home__section" aria-label="Valores">
+        <div class="home__values-heading">
+            <div>
+                <span class="home__eyebrow">Nuestra esencia</span>
+                <h2 class="home__display-title">Valores que nos guían</h2>
+            </div>
+            <app-badge size="md" variant="tonal" color="primary">{{ pageContent().values.length }}
+                Principios</app-badge>
+        </div>
+        <p class="home__values-description">Principios presentes en cada decisión y en la forma de trabajar.</p>
+
+        <div class="home__grid home__grid--values" role="group" aria-label="Selecciona un valor">
+            @for (v of pageContent().values; track v.title; let i = $index) {
+            <button appButton type="button" class="value-option reveal" [style.--d]="i * 50 + 'ms'"
+                [variant]="selectedValue() === i ? 'tonal' : 'outlined'"
+                [color]="selectedValue() === i ? (v.color ?? 'primary') : 'secondary'" [icon]="v.icon"
+                [attr.aria-pressed]="selectedValue() === i" (click)="selectedValue.set(i)">{{ v.title }}</button>
+            }
+        </div>
+
+        @if (current(); as c) {
+        <app-card class="value-detail reveal" variant="filled" padding="lg" [divided]="false" [leadingIcon]="c.icon"
+            [heading]="c.title">
+            <p class="value-detail__text" aria-live="polite">{{ c.text }}</p>
+        </app-card>
+        }
+    </section>
+
+    <!-- Organigrama -->
+    <section id="organigrama" class="" aria-label="Organigrama">
+        <app-card class="reveal" variant="filled" heading="Organigrama Institucional"
+            description="Estructura organizacional · arrastra para moverte, Ctrl + rueda para zoom"
+            leadingIcon="account_tree" [divided]="true">
+            <div class="my-4 overflow-hidden rounded-xl border border-outline-variant/30">
+                <div style="width: 100%;">
+                    <div style="position: relative; padding-bottom: 56.25%; padding-top: 0; height: 0;"><iframe
+                            title="ORGANIGRAMA" frameborder="0" width="1200px" height="675px"
+                            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
+                            src="https://view.genially.com/68fbbde91bc5eb04fd86c892" type="text/html"
+                            allowscriptaccess="always" allowfullscreen="true" scrolling="yes"
+                            allownetworking="all"></iframe> </div>
+                </div>
+            </div>
+
+            @if (showCode()) {
+            <pre class="code reveal" tabindex="0"
+                aria-label="Código Mermaid"><code>{{ pageContent().orgChart }}</code></pre>
+            }
+        </app-card>
+    </section>
+</main>

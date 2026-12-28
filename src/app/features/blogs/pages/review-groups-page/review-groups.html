@@ -1,0 +1,336 @@
+<main class="review-groups">
+    <header class="review-groups__header">
+        <div>
+            <p class="review-groups__eyebrow">Flujo documental</p>
+            <h1>Grupos de revisión</h1>
+            <p class="review-groups__lead">
+                Los grupos asignan revisores a cada versión de manual, política, circular o procedimiento.
+                Las versiones pendientes conservan sus miembros aunque el grupo cambie después.
+            </p>
+        </div>
+        <div class="review-groups__header-actions">
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                icon="refresh"
+                [loading]="loading()"
+                (click)="refresh()"
+            >
+                Actualizar
+            </button>
+            <button
+                appButton
+                type="button"
+                variant="filled"
+                color="primary"
+                [icon]="createOpen() ? 'close' : 'add'"
+                [attr.aria-expanded]="createOpen()"
+                aria-controls="review-groups-create"
+                (click)="toggleCreate()"
+            >
+                {{ createOpen() ? 'Cancelar' : 'Nuevo grupo' }}
+            </button>
+        </div>
+    </header>
+
+    @if (createOpen()) {
+        <section
+            #createPanel
+            id="review-groups-create"
+            class="review-groups__create"
+            aria-labelledby="review-groups-create-heading"
+        >
+            <div>
+                <h2 id="review-groups-create-heading">Nuevo grupo</h2>
+                <p class="review-groups__muted">
+                    Después de crearlo se abrirá el panel para agregar a sus revisores.
+                </p>
+            </div>
+            <form class="review-groups__create-form" [formGroup]="createForm" (ngSubmit)="createGroup()">
+                <app-input
+                    label="Nombre del grupo"
+                    formControlName="nombre"
+                    placeholder="Ej. Calidad y normatividad"
+                    [required]="true"
+                    [maxLength]="100"
+                    [errorMessage]="createNameError"
+                />
+                <button
+                    appButton
+                    type="submit"
+                    variant="filled"
+                    color="primary"
+                    icon="check"
+                    [loading]="creating()"
+                    [disabled]="creating()"
+                >
+                    Crear grupo
+                </button>
+            </form>
+        </section>
+    }
+
+    @if (errorMessage(); as message) {
+        <div class="review-groups__message review-groups__message--error" role="alert">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <span>{{ message }}</span>
+            <button appButton type="button" variant="text" color="secondary" size="sm" (click)="errorMessage.set('')">
+                Cerrar
+            </button>
+        </div>
+    }
+    @if (userErrorMessage(); as message) {
+        <div class="review-groups__message review-groups__message--warning" role="alert">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            <span>{{ message }} Los revisores se mostrarán por su identificador.</span>
+            <button
+                appButton
+                type="button"
+                variant="text"
+                color="secondary"
+                size="sm"
+                [loading]="loadingUsers()"
+                (click)="loadUsers()"
+            >
+                Reintentar
+            </button>
+        </div>
+    }
+
+    <!-- Resumen: cada tarjeta también funciona como filtro rápido. -->
+    <div class="review-groups__stats">
+        <div class="review-groups__stat">
+            <span class="review-groups__stat-value">{{ stats().total }}</span>
+            <span class="review-groups__stat-label">Grupos</span>
+        </div>
+        <div class="review-groups__stat">
+            <span class="review-groups__stat-value">{{ stats().active }}</span>
+            <span class="review-groups__stat-label">Activos</span>
+        </div>
+        <button
+            type="button"
+            class="review-groups__stat review-groups__stat--action"
+            [class.review-groups__stat--warning]="stats().empty > 0"
+            [disabled]="stats().empty === 0"
+            (click)="setFilter('sin-revisores')"
+        >
+            <span class="review-groups__stat-value">{{ stats().empty }}</span>
+            <span class="review-groups__stat-label">
+                Sin revisores
+                @if (stats().empty > 0) {
+                    · ver
+                }
+            </span>
+        </button>
+    </div>
+
+    <section class="review-groups__list" aria-labelledby="review-groups-list-heading">
+        <div class="review-groups__toolbar">
+            <h2 id="review-groups-list-heading">Grupos configurados</h2>
+            <app-input
+                class="review-groups__search"
+                label="Buscar"
+                placeholder="Nombre del grupo o revisor"
+                prefixIcon="search"
+                [clearable]="true"
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event ?? '')"
+            />
+        </div>
+
+        <div class="review-groups__filters" role="group" aria-label="Filtrar por estado">
+            @for (filter of filters; track filter.value) {
+                <button
+                    appButton
+                    type="button"
+                    size="sm"
+                    [variant]="statusFilter() === filter.value ? 'tonal' : 'text'"
+                    [color]="statusFilter() === filter.value ? 'primary' : 'secondary'"
+                    [attr.aria-pressed]="statusFilter() === filter.value"
+                    (click)="setFilter(filter.value)"
+                >
+                    {{ filter.label }}
+                    <span class="review-groups__filter-count">{{ filterCounts()[filter.value] }}</span>
+                </button>
+            }
+        </div>
+
+        @if (loading() && groups().length === 0) {
+            <p class="review-groups__muted" role="status">Cargando grupos…</p>
+        } @else if (groups().length === 0) {
+            <div class="review-groups__empty">
+                <mat-icon aria-hidden="true">groups</mat-icon>
+                <p>Todavía no hay grupos de revisión.</p>
+                @if (!createOpen()) {
+                    <button appButton type="button" variant="filled" color="primary" icon="add" (click)="toggleCreate()">
+                        Crear el primer grupo
+                    </button>
+                }
+            </div>
+        } @else if (filteredGroups().length === 0) {
+            <div class="review-groups__empty">
+                <mat-icon aria-hidden="true">search_off</mat-icon>
+                <p>Ningún grupo coincide con la búsqueda.</p>
+                @if (hasFilters()) {
+                    <button appButton type="button" variant="outlined" color="secondary" (click)="clearFilters()">
+                        Limpiar filtros
+                    </button>
+                }
+            </div>
+        } @else {
+            <div class="review-groups__table-wrap">
+                <table class="review-groups__table">
+                    <caption class="review-groups__visually-hidden">
+                        Grupos de revisión ({{ filteredGroups().length }} de {{ groups().length }})
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Grupo</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Revisores</th>
+                            <th scope="col"><span class="review-groups__visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (group of filteredGroups(); track group.id) {
+                            <tr [class.review-groups__row--inactive]="!group.activo">
+                                <th scope="row" data-label="Grupo">
+                                    @if (editingId() === group.id) {
+                                        <form
+                                            class="review-groups__rename"
+                                            [id]="'review-group-rename-' + group.id"
+                                            (ngSubmit)="saveRename(group)"
+                                            (keydown.escape)="cancelRename()"
+                                        >
+                                            <app-input
+                                                label="Nombre del grupo"
+                                                [formControl]="renameControl"
+                                                [maxLength]="100"
+                                                [errorMessage]="renameError"
+                                            />
+                                            <div class="review-groups__rename-actions">
+                                                <button
+                                                    appButton
+                                                    type="submit"
+                                                    variant="filled"
+                                                    color="primary"
+                                                    size="sm"
+                                                    icon="check"
+                                                    [loading]="pendingGroupId() === group.id"
+                                                    [disabled]="pendingGroupId() !== null"
+                                                >
+                                                    Guardar
+                                                </button>
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="sm"
+                                                    (click)="cancelRename()"
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        </form>
+                                    } @else {
+                                        <div class="review-groups__name">
+                                            <span class="review-groups__name-text">{{ group.nombre }}</span>
+                                            <span class="review-groups__muted">#{{ group.id }}</span>
+                                        </div>
+                                    }
+                                </th>
+                                <td data-label="Estado">
+                                    <app-badge [color]="group.activo ? 'success' : 'neutral'" [dot]="true">
+                                        {{ group.activo ? 'Activo' : 'Inactivo' }}
+                                    </app-badge>
+                                </td>
+                                <td data-label="Revisores">
+                                    @if (group.usuarioIds.length === 0) {
+                                        <button
+                                            appButton
+                                            type="button"
+                                            variant="tonal"
+                                            color="warning"
+                                            size="sm"
+                                            icon="person_add"
+                                            [attr.aria-label]="'Agregar revisores a ' + group.nombre"
+                                            (click)="openMembers(group)"
+                                        >
+                                            Sin revisores · agregar
+                                        </button>
+                                    } @else {
+                                        <button
+                                            type="button"
+                                            class="review-groups__members"
+                                            [title]="memberSummary(group)"
+                                            [attr.aria-label]="
+                                                group.usuarioIds.length +
+                                                ' revisores en ' +
+                                                group.nombre +
+                                                ': ' +
+                                                memberSummary(group) +
+                                                '. Gestionar revisores'
+                                            "
+                                            (click)="openMembers(group)"
+                                        >
+                                            <span class="review-groups__avatars" aria-hidden="true">
+                                                @for (userId of visibleMembers(group); track userId) {
+                                                    <app-avatar size="sm" color="secondary" [label]="userLabel(userId)" [imageUrl]="userPhoto(userId)" />
+                                                }
+                                                @if (hiddenMemberCount(group) > 0) {
+                                                    <span class="review-groups__avatar-more">+{{ hiddenMemberCount(group) }}</span>
+                                                }
+                                            </span>
+                                            <span class="review-groups__members-text" aria-hidden="true">
+                                                {{ group.usuarioIds.length }}
+                                                {{ group.usuarioIds.length === 1 ? 'revisor' : 'revisores' }}
+                                            </span>
+                                        </button>
+                                    }
+                                </td>
+                                <td class="review-groups__actions-cell">
+                                    <div class="review-groups__actions">
+                                        <button
+                                            appButton
+                                            type="button"
+                                            variant="outlined"
+                                            color="primary"
+                                            size="sm"
+                                            icon="group"
+                                            (click)="openMembers(group)"
+                                        >
+                                            Revisores
+                                        </button>
+                                        <button
+                                            appButton
+                                            type="button"
+                                            variant="text"
+                                            color="secondary"
+                                            size="sm"
+                                            icon="more_vert"
+                                            [loading]="pendingGroupId() === group.id"
+                                            [attr.aria-label]="'Más acciones para ' + group.nombre"
+                                            [appMenuTriggerFor]="rowMenu"
+                                            [appMenuData]="group"
+                                            appMenuPlacement="below-end"
+                                        ></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="review-groups__muted">
+                Un grupo necesita al menos un revisor para asignarse a una versión nueva.
+            </p>
+        }
+    </section>
+
+    <app-menu #rowMenu [items]="rowMenuItems" ariaLabel="Acciones del grupo" />
+
+    <a class="review-groups__back" routerLink="/dashboard">Volver al inicio</a>
+</main>

@@ -1,0 +1,259 @@
+@if (notFound()) {
+  <p class="proyecto-detail__status" role="alert">Proyecto no encontrado.</p>
+} @else if (loading()) {
+  <p class="proyecto-detail__status" role="status">Cargando proyecto…</p>
+} @else if (proyecto(); as p) {
+  <app-page-header [title]="p.nombre" [back]="true" (backClick)="goBack()" [description]="editingInfo() ? null : p.descripcion">
+    @if (canManage()) {
+      <button appHeaderActions appButton type="button" variant="text" color="secondary" icon="edit" (click)="startEditInfo()">
+        Editar
+      </button>
+      <button appHeaderActions appButton type="button" variant="text" color="error" icon="delete" (click)="deleteProyecto()">
+        Eliminar
+      </button>
+    }
+  </app-page-header>
+
+  @if (editingInfo()) {
+    <app-card variant="outlined" padding="md" class="proyecto-detail__edit-card">
+      <form [formGroup]="infoForm" (ngSubmit)="saveInfo()" class="proyecto-detail__edit-form">
+        <app-input label="Nombre" formControlName="nombre" [required]="true" [maxLength]="200" />
+        <app-input label="Descripción" formControlName="descripcion" [maxLength]="1000" />
+        <div class="proyecto-detail__edit-actions">
+          <button appButton type="button" variant="text" color="secondary" (click)="cancelEditInfo()">Cancelar</button>
+          <button appButton type="submit" variant="filled" color="primary" [loading]="savingInfo()" [disabled]="savingInfo()">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </app-card>
+  }
+
+  <app-card variant="outlined" padding="md" class="proyecto-detail__section">
+    <div class="proyecto-detail__section-header">
+      <h2 class="proyecto-detail__section-title">Documentos</h2>
+      <app-badge color="secondary" variant="tonal">{{ p.documentos.length }}</app-badge>
+    </div>
+
+    @if (canManage()) {
+      <div class="proyecto-detail__add-document">
+        <app-autocomplete
+          label="Agregar documento existente"
+          placeholder="Buscar por título…"
+          prefixIcon="search"
+          [options]="documentOptions()"
+          [ngModel]="selectedDocumentId()"
+          (ngModelChange)="onDocumentPicked($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [hint]="loadingDocumentOptions() ? 'Cargando documentos…' : 'Solo puedes agregar documentos que ya puedas ver.'"
+          notFoundText="No hay más documentos disponibles para agregar"
+        />
+      </div>
+    }
+
+    @if (p.documentos.length === 0) {
+      <p class="proyecto-detail__status">Este proyecto todavía no tiene documentos.</p>
+    } @else {
+      <ul class="proyecto-detail__documents">
+        @for (doc of p.documentos; track doc.blogId) {
+          <li class="proyecto-detail__document">
+            <mat-icon class="proyecto-detail__document-icon">description</mat-icon>
+            <div class="proyecto-detail__document-info">
+              <a [routerLink]="['/dashboard/blogs', doc.blogId, 'editar']" class="proyecto-detail__document-title">{{ doc.titulo }}</a>
+              <span class="proyecto-detail__document-meta">
+                <app-badge color="secondary" variant="tonal" size="sm">{{ categoryLabel(doc.categoria) }}</app-badge>
+                <app-badge [color]="estadoColor(doc.estado)" variant="tonal" size="sm">{{ estadoLabel(doc.estado) }}</app-badge>
+              </span>
+            </div>
+            @if (canManage()) {
+              <button
+                appButton
+                type="button"
+                variant="text"
+                color="error"
+                size="sm"
+                icon="link_off"
+                [loading]="removingBlogId() === doc.blogId"
+                [disabled]="removingBlogId() !== null"
+                (click)="removeDocument(doc.blogId, doc.titulo)"
+              >
+                Quitar
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </app-card>
+
+  @if (canShare()) {
+    <app-card variant="outlined" padding="md" class="proyecto-detail__section">
+      <div class="proyecto-detail__section-header">
+        <h2 class="proyecto-detail__section-title">Enlace público</h2>
+        @if (links().length > 0) {
+          <app-badge color="secondary" variant="tonal">{{ links().length }}</app-badge>
+        }
+      </div>
+      <p class="proyecto-detail__hint">
+        Cualquier persona con el enlace podrá ver los documentos publicados del proyecto, sin iniciar sesión.
+      </p>
+      <form [formGroup]="linkForm" (ngSubmit)="createLink()" class="proyecto-detail__link-form">
+        <app-input label="Código de acceso (opcional)" type="password" formControlName="codigo" />
+        <app-input label="Máximo de usos (opcional)" type="number" placeholder="Sin límite" formControlName="maxUsos" />
+        <app-datepicker label="Expira el (opcional)" formControlName="expiraEn" valueFormat="iso" />
+        <button appButton type="submit" variant="filled" color="primary" [loading]="creatingLink()" [disabled]="creatingLink()">
+          Crear enlace
+        </button>
+      </form>
+
+      @if (loadingLinks()) {
+        <p class="proyecto-detail__status" role="status">Cargando enlaces…</p>
+      } @else if (links().length === 0) {
+        <p class="proyecto-detail__status">Todavía no hay enlaces.</p>
+      } @else {
+        <ul class="proyecto-detail__links">
+          @for (link of links(); track link.id) {
+            <li class="proyecto-detail__link" [class.proyecto-detail__link--revoked]="link.revocado">
+              <div class="proyecto-detail__link-info">
+                <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.url }}</a>
+                <span class="proyecto-detail__link-meta">
+                  @if (link.revocado) { <span>Revocado</span> }
+                  @if (link.expiraEn) { <span>Expira {{ link.expiraEn | date: 'mediumDate' }}</span> }
+                  @if (link.maxUsos) { <span>{{ link.usos }}/{{ link.maxUsos }} usos</span> } @else { <span>{{ link.usos }} usos</span> }
+                  @if (link.requiereCodigo) { <span>Con código</span> }
+                </span>
+              </div>
+              <div class="proyecto-detail__link-actions">
+                <button appButton type="button" variant="text" color="secondary" size="sm" icon="content_copy" (click)="copyUrl(link.url)">
+                  Copiar
+                </button>
+                @if (link.codigo) {
+                  <button appButton type="button" variant="text" color="secondary" size="sm" icon="password" (click)="copyCode(link.codigo)">
+                    Copiar código
+                  </button>
+                }
+                @if (!link.revocado) {
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="error"
+                    size="sm"
+                    icon="link_off"
+                    [loading]="linkPendingId() === link.id"
+                    [disabled]="linkPendingId() !== null"
+                    (click)="revokeLink(link)"
+                  >
+                    Revocar
+                  </button>
+                }
+                <button
+                  appButton
+                  type="button"
+                  variant="text"
+                  color="error"
+                  size="sm"
+                  icon="delete_forever"
+                  [loading]="linkPendingId() === link.id"
+                  [disabled]="linkPendingId() !== null"
+                  (click)="deleteLink(link)"
+                >
+                  Borrar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </app-card>
+  }
+
+  @if (canShare()) {
+    <app-card variant="outlined" padding="md" class="proyecto-detail__section">
+      <div class="proyecto-detail__section-header">
+        <h2 class="proyecto-detail__section-title">Invitar por correo</h2>
+        @if (invitations().length > 0) {
+          <app-badge color="secondary" variant="tonal">{{ invitations().length }}</app-badge>
+        }
+      </div>
+      <p class="proyecto-detail__hint">
+        Se envía un correo con el enlace y el código de acceso; solo esa persona podrá abrirlo.
+      </p>
+      <form [formGroup]="invitationForm" (ngSubmit)="createInvitation()" class="proyecto-detail__invitation-form">
+        <app-input label="Correo del invitado" type="email" formControlName="email" [required]="true" />
+        <div class="proyecto-detail__code-field">
+          <app-input label="Código de acceso" formControlName="codigo" [required]="true" hint="Requerido para invitaciones por correo." />
+          <button appButton type="button" variant="outlined" color="secondary" icon="casino" (click)="generateInvitationCode()">
+            Generar
+          </button>
+        </div>
+        <app-input label="Máximo de usos (opcional)" type="number" placeholder="Sin límite" formControlName="maxUsos" />
+        <app-datepicker label="Expira el (opcional)" formControlName="expiraEn" valueFormat="iso" />
+        <button appButton type="submit" variant="filled" color="primary" [loading]="creatingInvitation()" [disabled]="creatingInvitation()">
+          Enviar invitación
+        </button>
+      </form>
+
+      @if (loadingInvitations()) {
+        <p class="proyecto-detail__status" role="status">Cargando invitaciones…</p>
+      } @else if (invitations().length === 0) {
+        <p class="proyecto-detail__status">Todavía no hay invitaciones.</p>
+      } @else {
+        <ul class="proyecto-detail__links">
+          @for (invitation of invitations(); track invitation.id) {
+            <li class="proyecto-detail__link" [class.proyecto-detail__link--revoked]="invitation.revocada">
+              <div class="proyecto-detail__link-info">
+                <span>{{ invitation.email }}</span>
+                <span class="proyecto-detail__link-meta">
+                  <app-badge [color]="invitationStateColor(invitation)" variant="tonal" size="sm">
+                    {{ invitationStateLabel(invitation) }}
+                  </app-badge>
+                  @if (invitation.expiraEn) { <span>Expira {{ invitation.expiraEn | date: 'mediumDate' }}</span> }
+                  @if (invitation.maxUsos) { <span>{{ invitation.usos }}/{{ invitation.maxUsos }} usos</span> } @else { <span>{{ invitation.usos }} usos</span> }
+                </span>
+              </div>
+              <div class="proyecto-detail__link-actions">
+                <button appButton type="button" variant="text" color="secondary" size="sm" icon="content_copy" (click)="copyUrl(invitation.url)">
+                  Copiar enlace
+                </button>
+                @if (invitation.codigo) {
+                  <button appButton type="button" variant="text" color="secondary" size="sm" icon="password" (click)="copyCode(invitation.codigo)">
+                    Copiar código
+                  </button>
+                }
+                @if (!invitation.revocada) {
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="error"
+                    size="sm"
+                    icon="link_off"
+                    [loading]="invitationPendingId() === invitation.id"
+                    [disabled]="invitationPendingId() !== null"
+                    (click)="revokeInvitation(invitation)"
+                  >
+                    Revocar
+                  </button>
+                }
+                <button
+                  appButton
+                  type="button"
+                  variant="text"
+                  color="error"
+                  size="sm"
+                  icon="delete_forever"
+                  [loading]="invitationPendingId() === invitation.id"
+                  [disabled]="invitationPendingId() !== null"
+                  (click)="deleteInvitation(invitation)"
+                >
+                  Borrar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </app-card>
+  }
+}

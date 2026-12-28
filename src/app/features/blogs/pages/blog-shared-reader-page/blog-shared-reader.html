@@ -1,0 +1,31 @@
+<div class="blog-shared-reader">
+  @if (notFound()) {
+    <section class="blog-shared-reader__message" role="alert">
+      <h1>{{ invalidTitle }}</h1>
+      <p>{{ invalidMessage }}</p>
+    </section>
+  } @else if (exhausted()) {
+    <section class="blog-shared-reader__message" role="alert">
+      <h1>Lecturas agotadas</h1>
+      <p>Esta invitación ya alcanzó su número máximo de lecturas. Pide a quien te la envió una nueva.</p>
+    </section>
+  } @else if (notPublished()) {
+    <section class="blog-shared-reader__message" role="status">
+      <h1>Contenido aún no publicado</h1>
+      <p>Tu acceso es válido, pero el contenido todavía no se publica. Vuelve a abrir este enlace más tarde.</p>
+    </section>
+  } @else if (blog(); as article) {
+    <app-blog-article [blog]="article" [template]="template()" [publicMode]="true" />
+  } @else if (needsCode()) {
+    <app-blog-code-gate
+      [loading]="loading()"
+      [waitingSeconds]="waitingSeconds()"
+      [errorMessage]="codeError()"
+      (codeSubmitted)="submitCode($event)"
+    />
+  } @else if (loading()) {
+    <p class="blog-shared-reader__loading" role="status">Cargando contenido…</p>
+  } @else if (codeError(); as message) {
+    <p class="blog-shared-reader__message" role="alert">{{ message }}</p>
+  }
+</div>

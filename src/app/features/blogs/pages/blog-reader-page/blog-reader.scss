@@ -1,0 +1,29 @@
+.blog-reader {
+  display: grid;
+  /* Sin esto la columna del grid crece al ancho mínimo del contenido (tablas, código) y desborda. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-height: 60vh;
+  width: min(100%, 96rem);
+  margin-inline: auto;
+  padding: clamp(0.5rem, 1.5vw, 1rem);
+}
+
+.blog-reader__loading {
+  text-align: center;
+  margin: 4rem auto;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.blog-reader__message {
+  display: block;
+  max-width: 48rem;
+  margin: 2rem auto;
+}
+
+@media (max-width: 600px) {
+  .blog-reader {
+    gap: 0.5rem;
+    padding: 0.5rem 0.25rem 1rem;
+  }
+}

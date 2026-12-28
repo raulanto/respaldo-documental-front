@@ -1,0 +1,453 @@
+/* =====================================================
+   NAV MENU — premium sidebar navigation
+   ===================================================== */
+
+.premium-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 !important;
+    /* Filas compactas (Material usa 48px); el modo colapsado fija su propio alto. */
+    --mat-list-list-item-one-line-container-height: 36px;
+    --mat-list-list-item-leading-icon-start-space: 12px;
+    --mat-list-list-item-leading-icon-end-space: 10px;
+    --mat-list-list-item-label-text-size: 0.84rem;
+    --mat-list-list-item-label-text-weight: 500;
+}
+
+/* ── Section headers ─────────────────────────────── */
+
+.nav-section-header {
+    margin-top: 8px;
+    margin-bottom: 1px;
+    padding-left: 14px;
+    gap: 6px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+    transition: opacity 0.2s ease, height 0.2s ease, margin 0.2s ease, padding 0.2s ease;
+    overflow: hidden;
+    opacity: 1;
+    height: 24px;
+    display: flex;
+    align-items: center;
+}
+
+.nav-section-header .header-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Total del grupo junto al título (Rector, Operativos…) */
+.nav-section-count {
+    flex-shrink: 0;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    letter-spacing: 0;
+    background-color: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.nav-section-header.is-hidden {
+    opacity: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
+.nav-section-header.collapsible {
+    cursor: pointer;
+    justify-content: space-between;
+    padding-right: 10px;
+    margin-right: 8px;
+    border-radius: 40px;
+}
+
+.nav-section-header.collapsible:hover {
+    background-color: var(--mat-sys-surface-variant);
+    color: var(--mat-sys-on-surface);
+}
+
+.section-chevron {
+    transition: transform 0.2s ease;
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.section-chevron.rotated {
+    transform: rotate(90deg);
+}
+
+/* ── Section items container ─────────────────────── */
+
+.nav-section-items {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    animation: fadeIn 0.18s ease-out forwards;
+}
+
+/* Grupos sin título (Circulares, Manuales…): una línea fina los separa del grupo anterior. */
+.premium-nav-list:not(.is-collapsed) .nav-section-items--untitled:not(:first-child) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+/* Colapsado: los grupos sin título también llevan su separador corto, como los titulados. */
+.premium-nav-list.is-collapsed .nav-section-items--untitled:not(:first-child)::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    margin: 8px auto;
+    background-color: var(--mat-sys-outline-variant);
+}
+
+/* Opción activa: píldora tonal de Material 3 (antes no se marcaba). */
+:host ::ng-deep .premium-nav-list .mdc-list-item.active {
+    background-color: var(--mat-sys-secondary-container);
+}
+
+:host ::ng-deep .premium-nav-list .mdc-list-item.active .nav-item-label,
+:host ::ng-deep .premium-nav-list .mdc-list-item.active .nav-icon-wrap {
+    color: var(--mat-sys-on-secondary-container);
+}
+
+:host ::ng-deep .premium-nav-list .mdc-list-item.active .nav-item-label {
+    font-weight: 600;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Collapsed-mode dividers ─────────────────────── */
+
+/* Separador corto y centrado: marca el grupo sin pesar visualmente en el riel. */
+.nav-collapsed-divider {
+    width: 24px;
+    margin: 8px auto !important;
+    opacity: 1;
+    transition: opacity 0.2s ease, margin 0.2s ease;
+}
+
+.nav-collapsed-divider.is-hidden {
+    opacity: 0;
+    margin: 0 !important;
+    pointer-events: none;
+    border-color: transparent;
+}
+
+/* ── Standard list-item (leaf) ───────────────────── */
+
+:host ::ng-deep .premium-nav-list .mdc-list-item {
+    transition:
+        width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        padding 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        border-radius 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    overflow: hidden;
+    border-radius: 40px !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+
+/* Riel colapsado: círculo real (lado = alto) en lugar de píldora ovalada. */
+:host ::ng-deep .premium-nav-list.is-collapsed .mdc-list-item {
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    /* Aire vertical para que los contadores no se encimen con el icono de arriba. */
+    margin: 4px auto !important;
+    border-radius: 999px !important;
+    /* El contador sobre el icono sobresale del círculo; si se recorta solo se ve una esquina. */
+    overflow: visible !important;
+}
+
+:host ::ng-deep .premium-nav-list.is-collapsed .mdc-list-item__content {
+    padding: 0 !important;
+    overflow: visible !important;
+}
+
+:host ::ng-deep .premium-nav-list.is-collapsed .mdc-list-item__start {
+    overflow: visible !important;
+    margin: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+}
+
+/* ── Item label & badge fade ─────────────────────── */
+
+.nav-item-label {
+    transition: opacity 0.2s ease;
+    opacity: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+:host ::ng-deep .premium-nav-list.is-collapsed .nav-item-label {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nav-item-badge {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+/* ── Parent (expandable) item ────────────────────── */
+
+.nav-parent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 10px 0 12px;
+    border-radius: 40px;
+    cursor: pointer;
+    color: var(--mat-sys-on-surface-variant);
+    transition: background-color 0.15s ease, color 0.15s ease, border-radius 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    outline: none;
+    overflow: hidden;
+    position: relative;
+}
+
+.nav-parent-item:hover {
+    background-color: var(--mat-sys-surface-variant);
+    color: var(--mat-sys-on-surface);
+}
+
+.nav-parent-item:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+}
+
+.nav-parent-item--active {
+    color: var(--mat-sys-on-surface);
+    background-color: color-mix(in srgb, var(--mat-sys-surface-variant) 60%, transparent);
+}
+
+/* Contador sobre el icono cuando el menú está colapsado */
+.nav-collapsed-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    background-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+    pointer-events: none;
+}
+
+/* collapsed: círculo real, mismo tamaño que los enlaces directos */
+:host ::ng-deep .premium-nav-list.is-collapsed .nav-parent-item {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px;
+    overflow: visible;
+    padding: 0 !important;
+    margin: 4px auto !important;
+    border-radius: 999px !important;
+    justify-content: center;
+}
+
+/* Colapsado, el contador del padre se ancla igual que en los enlaces directos. */
+:host ::ng-deep .premium-nav-list.is-collapsed .nav-parent-item .nav-collapsed-count {
+    top: -3px;
+    right: 6px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 0.58rem;
+    line-height: 15px;
+    box-shadow: 0 0 0 2px var(--mat-sys-surface-container-low, var(--mat-sys-surface));
+}
+
+/* En enlaces directos el contador se ancla al icono (la fila recorta lo que sobresale). */
+.nav-collapsed-count--leaf {
+    top: -6px;
+    right: -9px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 0.58rem;
+    line-height: 15px;
+    z-index: 1;
+    /* Separa el contador del icono y del fondo del menú. */
+    box-shadow: 0 0 0 2px var(--mat-sys-surface-container-low, var(--mat-sys-surface));
+}
+
+/* Wrapper para iconos animados y mat-icon — mismo tamaño */
+.nav-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: currentColor;
+}
+
+/* El hover lo reenvía la fila completa (forwardIconHover); el icono no debe
+   recibir eventos propios o dispararía un enter/leave duplicado. */
+.nav-icon-wrap > *,
+.nav-child-icon-wrap > * {
+    pointer-events: none;
+}
+
+.nav-mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.nav-child-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.75;
+    color: currentColor;
+}
+
+.nav-child-mat-icon {
+    font-size: 0.95rem;
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.nav-parent-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.nav-parent-item .nav-item-badge {
+    margin-left: 0;
+}
+
+.nav-parent-chevron {
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 0.7;
+}
+
+.nav-parent-chevron.rotated {
+    transform: rotate(180deg);
+}
+
+:host ::ng-deep .premium-nav-list.is-collapsed .nav-parent-label,
+:host ::ng-deep .premium-nav-list.is-collapsed .nav-parent-chevron {
+    display: none;
+}
+
+/* ── Children container ──────────────────────────── */
+
+.nav-children-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding-left: 10px;
+    margin-top: 1px;
+    margin-bottom: 4px;
+    border-left: 2px solid var(--mat-sys-outline-variant);
+    margin-left: 21px;
+    animation: slideDown 0.18s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    overflow: hidden;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Child item ──────────────────────────────────── */
+
+.nav-child-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 40px;
+    color: var(--mat-sys-on-surface-variant);
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+    position: relative;
+}
+
+.nav-child-item:hover {
+    background-color: var(--mat-sys-surface-variant);
+    color: var(--mat-sys-on-surface);
+}
+
+.nav-child-item.active {
+    background-color: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+    font-weight: 600;
+}
+
+.nav-child-item:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+}
+
+.nav-child-icon {
+    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+
+.nav-child-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex-shrink: 0;
+    opacity: 0.5;
+}
+
+.nav-child-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

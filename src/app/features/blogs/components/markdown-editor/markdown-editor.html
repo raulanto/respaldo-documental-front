@@ -1,0 +1,75 @@
+<section class="markdown-editor" [class.markdown-editor--disabled]="isDisabled()">
+  <div class="markdown-editor__toolbar" role="group" aria-label="Herramientas de formato Markdown">
+    @for (action of toolbarActions; track action.id) {
+      @if (action.id === 'list') {
+        <div class="markdown-editor__list-menu">
+          <button
+            appButton
+            type="button"
+            variant="text"
+            color="secondary"
+            size="sm"
+            [icon]="action.icon"
+            [disabled]="isDisabled()"
+            [attr.aria-label]="action.label"
+            [attr.aria-expanded]="listMenuOpen()"
+            aria-haspopup="menu"
+            [title]="action.label"
+            (click)="toggleListMenu()"
+          ></button>
+          @if (listMenuOpen()) {
+            <div class="markdown-editor__list-panel" role="menu" aria-label="Estilos de lista">
+              <p class="markdown-editor__list-group">Viñetas</p>
+              @for (style of bulletListStyles; track style.key) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="markdown-editor__list-option"
+                  (click)="chooseListStyle(style)"
+                >
+                  <span>{{ style.label }}</span>
+                  <span class="markdown-editor__list-example" aria-hidden="true">{{ style.example }}</span>
+                </button>
+              }
+              <p class="markdown-editor__list-group">Numeradas</p>
+              @for (style of orderedListStyles; track style.key) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="markdown-editor__list-option"
+                  (click)="chooseListStyle(style)"
+                >
+                  <span>{{ style.label }}</span>
+                  <span class="markdown-editor__list-example" aria-hidden="true">{{ style.example }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <button
+          appButton
+          type="button"
+          variant="text"
+          color="secondary"
+          size="sm"
+          [icon]="action.icon"
+          [disabled]="isDisabled()"
+          [attr.aria-label]="action.label"
+          [title]="action.label"
+          (click)="applyToolbarAction(action.id)"
+        ></button>
+      }
+    }
+
+    <app-blog-media-uploader
+      [compact]="true"
+      buttonText="Imagen/video"
+      [disabled]="isDisabled()"
+      (mediaUploaded)="handleUploadedMedia($event)"
+    />
+  </div>
+
+  <div class="markdown-editor__label">{{ label() }}</div>
+  <div #editorHost class="markdown-editor__surface"></div>
+</section>

@@ -1,0 +1,111 @@
+:host {
+    display: block;
+}
+
+.review-status {
+    display: grid;
+    gap: 1.25rem;
+    width: min(100%, 96rem);
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2rem);
+    color: var(--mat-sys-on-surface);
+}
+
+.review-status__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.review-status__header h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.review-status__header p {
+    margin: 0.4rem 0 0;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.review-status__eyebrow {
+    color: var(--mat-sys-primary) !important;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.review-status__table-wrap {
+    overflow-x: auto;
+}
+
+.review-status table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.review-status caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.review-status th,
+.review-status td {
+    padding: 0.8rem;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    vertical-align: middle;
+}
+
+.review-status th {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.85rem;
+}
+
+.review-status tbody th {
+    min-width: 14rem;
+    color: var(--mat-sys-on-surface);
+    font-size: 1rem;
+}
+
+.review-status__state {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--mat-sys-outline-variant);
+    border-radius: 1rem;
+    text-align: center;
+}
+
+.review-status__state h2,
+.review-status__state p,
+.review-status__updating {
+    margin: 0;
+}
+
+.review-status__updating {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+@media (max-width: 720px) {
+    .review-status__header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

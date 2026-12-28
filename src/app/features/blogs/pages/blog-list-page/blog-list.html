@@ -1,0 +1,751 @@
+<main class="blog-list" [class.blog-list--centered]="noDocsYet()">
+    @if (!noDocsYet()) {
+    <app-page-header
+        class="blog-list__page-header"
+        variant="filled"
+        [title]="sectionHeading()"
+        [description]="sectionDescription()"
+    >
+        <!-- Arriba a la derecha: selector de vista. -->
+        <app-button-toggle
+            appHeaderActions
+            class="blog-list__view-toggle"
+            label="Vista"
+            size="sm"
+            [showCheck]="false"
+            [options]="viewModeOptions"
+            [ngModel]="viewMode()"
+            (ngModelChange)="setViewMode($event)"
+        />
+
+        <!-- Barra: acción principal + filtros rápidos tipo chip + campos. -->
+        @if (canCreate()) {
+            <a
+                appHeaderToolbar
+                appButton
+                [routerLink]="createRoute()"
+                variant="filled"
+                color="primary"
+                size="sm"
+                icon="add"
+            >
+                {{ createLabel() }}
+            </a>
+        }
+
+        <div appHeaderFilters class="blog-list__quick-filters">
+            @for (option of stateChipOptions; track option.value) {
+                <button
+                    appButton
+                    type="button"
+                    size="sm"
+                    class="blog-list__chip"
+                    [class.blog-list__chip--active]="stateFilter() === option.value"
+                    [variant]="stateFilter() === option.value ? 'tonal' : 'outlined'"
+                    color="primary"
+                    [icon]="option.icon ?? null"
+                    [attr.aria-pressed]="stateFilter() === option.value"
+                    (click)="setStateFilter(option.value)"
+                >
+                    {{ option.label }}
+                </button>
+            }
+            <app-input
+                class="blog-list__filter-field blog-list__filter-field--search"
+                label="Buscar por título"
+                type="search"
+                size="sm"
+                placeholder="Escribe para buscar…"
+                [formControl]="searchControl"
+            />
+            <app-select
+                class="blog-list__filter-field"
+                label="Etiqueta"
+                size="sm"
+                [options]="tagOptions()"
+                [formControl]="tagControl"
+                [disabled]="loadingTags()"
+            />
+        </div>
+
+        <div appHeaderToolbarEnd class="blog-list__toolbar-end">
+            <button
+                appButton
+                type="button"
+                variant="text"
+                color="secondary"
+                size="sm"
+                icon="filter_alt_off"
+                (click)="clearFilters()"
+            >
+                Limpiar
+            </button>
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                size="sm"
+                icon="refresh"
+                [loading]="loading()"
+                (click)="refresh()"
+            >
+                Actualizar
+            </button>
+        </div>
+    </app-page-header>
+    }
+
+    @if (tagsError(); as message) {
+        <p class="blog-list__message blog-list__message--warning" role="status">{{ message }}</p>
+    }
+
+    @if (actionError(); as message) {
+        <p class="blog-list__message blog-list__message--error" role="alert">{{ message }}</p>
+    }
+
+    @if (listError(); as message) {
+        <!-- Error al cargar -->
+        <section
+            class="blog-list__state blog-list__state--error"
+            role="alert"
+            aria-labelledby="blog-list-error-title"
+        >
+            <span class="blog-list__state-icon" aria-hidden="true"
+                ><mat-icon>cloud_off</mat-icon></span
+            >
+            <h2 id="blog-list-error-title" class="blog-list__state-title">
+                No se pudo cargar el contenido
+            </h2>
+            <p class="blog-list__state-text">{{ message }}</p>
+            <div class="blog-list__state-actions">
+                <button
+                    appButton
+                    type="button"
+                    variant="filled"
+                    color="primary"
+                    icon="refresh"
+                    (click)="refresh()"
+                >
+                    Reintentar
+                </button>
+            </div>
+        </section>
+    } @else if (loading() && blogs().length === 0) {
+        <!-- Primera carga: esqueleto con la forma de la vista elegida -->
+        <div
+            class="blog-list__skeleton"
+            [class.blog-list__skeleton--grid]="viewMode() === 'cuadricula'"
+            aria-busy="true"
+        >
+            <span class="visually-hidden" role="status">Cargando contenido…</span>
+            @for (item of skeletonItems; track item) {
+                <div class="blog-list__skeleton-item" aria-hidden="true" [style.--i]="item">
+                    <span class="blog-list__bone blog-list__bone--media"></span>
+                    <span class="blog-list__skeleton-lines">
+                        <span class="blog-list__bone blog-list__bone--chip"></span>
+                        <span class="blog-list__bone blog-list__bone--title"></span>
+                        <span class="blog-list__bone blog-list__bone--text"></span>
+                    </span>
+                </div>
+            }
+        </div>
+    } @else if (blogs().length === 0) {
+        @if (hasActiveFilters()) {
+            <!-- Vacío por filtros -->
+            <section class="blog-list__state" aria-labelledby="blog-list-empty-title">
+                <span class="blog-list__state-icon" aria-hidden="true"
+                    ><mat-icon>search_off</mat-icon></span
+                >
+                <h2 id="blog-list-empty-title" class="blog-list__state-title">Sin coincidencias</h2>
+                <p class="blog-list__state-text">
+                    Ningún documento coincide con la búsqueda o los filtros aplicados. Prueba con
+                    otras palabras o quita los filtros.
+                </p>
+                <div class="blog-list__state-actions">
+                    <button
+                        appButton
+                        type="button"
+                        variant="tonal"
+                        color="primary"
+                        icon="filter_alt_off"
+                        (click)="clearFilters()"
+                    >
+                        Quitar filtros
+                    </button>
+                </div>
+            </section>
+        } @else {
+            <!-- Sección sin documentos: sin header arriba, crear el primero es la única acción. -->
+            <section class="blog-list__state blog-list__state--hero" aria-labelledby="blog-list-empty-title">
+                <span
+                    class="blog-list__state-icon blog-list__state-icon--primary"
+                    aria-hidden="true"
+                >
+                    <mat-icon>{{ sectionIcon() }}</mat-icon>
+                </span>
+                <h2 id="blog-list-empty-title" class="blog-list__state-title">
+                    {{ canCreate() ? 'Crea el primer ' + sectionHeading().toLocaleLowerCase('es-MX').replace(/s$/, '') : emptyStateTitle() }}
+                </h2>
+                <p class="blog-list__state-text">
+                    {{
+                        canCreate()
+                            ? 'Todavía no hay nada aquí. En cuanto publiques el primer documento, aparecerá con su estado, aprobación y visibilidad.'
+                            : 'Todavía no hay documentos disponibles para ti en esta sección.'
+                    }}
+                </p>
+                @if (canCreate()) {
+                    <div class="blog-list__state-actions">
+                        <a
+                            appButton
+                            [routerLink]="createRoute()"
+                            variant="filled"
+                            color="primary"
+                            size="lg"
+                            icon="add"
+                        >
+                            {{ createLabel() }}
+                        </a>
+                    </div>
+                }
+            </section>
+        }
+    } @else {
+        <!-- Recarga con resultados ya visibles: barra fina, sin mover el contenido -->
+        <div
+            class="blog-list__progress"
+            [class.blog-list__progress--active]="loading()"
+            aria-hidden="true"
+        >
+            @if (loading()) {
+                <mat-progress-bar mode="indeterminate" />
+            }
+        </div>
+        @if (loading()) {
+            <span class="visually-hidden" role="status">Actualizando resultados…</span>
+        }
+        @if (missingPagination()) {
+            <p class="blog-list__message blog-list__message--warning" role="status">
+                El servidor no proporcionó la información de paginación. No es posible avanzar a
+                otra página.
+            </p>
+        }
+
+        <p class="blog-list__count" aria-live="polite">{{ resultsLabel() }}</p>
+
+        <div class="blog-list__results" [class.blog-list__results--busy]="loading()">
+            <!-- Acciones de cada contenido: una sola definición para tabla, lista y cuadrícula. -->
+            <ng-template #actionsTpl let-blog>
+                <a
+                    appButton
+                    [routerLink]="[blogBasePath, blog.slug]"
+                    [queryParams]="{ returnUrl: currentListUrl }"
+                    variant="text"
+                    color="primary"
+                    size="sm"
+                >
+                    Ver
+                </a>
+                @if (canEdit()) {
+                    <a
+                        appButton
+                        [routerLink]="[blogBasePath, blog.id, 'editar']"
+                        variant="text"
+                        color="secondary"
+                        size="sm"
+                    >
+                        Editar
+                    </a>
+                }
+                @if (hasMoreActions(blog)) {
+                    <button
+                        appButton
+                        type="button"
+                        variant="text"
+                        color="secondary"
+                        size="sm"
+                        icon="more_vert"
+                        [appMenuTriggerFor]="rowMenu"
+                        [appMenuData]="blog"
+                        appMenuPlacement="below-end"
+                        [loading]="pendingActionId() === blog.id"
+                        [attr.aria-label]="'Más acciones para ' + blog.titulo"
+                    ></button>
+                }
+            </ng-template>
+
+            <app-menu #rowMenu [items]="rowMenuItems" ariaLabel="Acciones del contenido" />
+
+            <!-- Portada o, si no tiene, un marcador con el ícono de la sección. -->
+            <ng-template #mediaTpl let-blog>
+                @if (blog.portadaUrl) {
+                    <img [src]="blog.portadaUrl" alt="" loading="lazy" />
+                } @else {
+                    <span class="blog-list__placeholder" aria-hidden="true">
+                        <mat-icon>{{ categoryIcon(blog) }}</mat-icon>
+                    </span>
+                }
+            </ng-template>
+
+            <ng-template #tagsTpl let-blog>
+                @if (blog.etiquetas.length > 0) {
+                    <span class="blog-list__tag-list">
+                        @for (tag of blog.etiquetas; track tag) {
+                            <a [routerLink]="['/blogs']" [queryParams]="{ etiqueta: tag }"
+                                >#{{ tag }}</a
+                            >
+                        }
+                    </span>
+                }
+            </ng-template>
+
+            @if (viewMode() === 'tabla') {
+                <!-- En pantallas angostas la tabla se reemplaza por la vista de lista (ver SCSS). -->
+                <div class="blog-list__table-wrap">
+                    <table class="blog-list__table">
+                        <caption>
+                            {{
+                                sectionHeading()
+                            }}
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Documento</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Visibilidad</th>
+                                <th scope="col" class="blog-list__num">Vistas</th>
+                                <th scope="col">Actualizado</th>
+                                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (blog of blogs(); track blog.id) {
+                                <tr>
+                                    <!-- Documento: miniatura + título (abre el lector) + categoría y descripción -->
+                                    <th scope="row" class="blog-list__doc-cell">
+                                        <div class="blog-list__doc">
+                                            <span class="blog-list__thumb" aria-hidden="true">
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        mediaTpl;
+                                                        context: { $implicit: blog }
+                                                    "
+                                                />
+                                            </span>
+                                            <div class="blog-list__doc-text">
+                                                <a
+                                                    [routerLink]="[blogBasePath, blog.slug]"
+                                                    [queryParams]="{ returnUrl: currentListUrl }"
+                                                    class="blog-list__title-link blog-list__doc-title"
+                                                    >{{ blog.titulo }}</a
+                                                >
+                                                <span class="blog-list__doc-sub">
+                                                    <span class="blog-list__doc-category">{{
+                                                        categoryLabel(blog)
+                                                    }}</span>
+                                                    @if (blog.descripcion) {
+                                                        <span
+                                                            class="blog-list__doc-description"
+                                                            [title]="blog.descripcion"
+                                                            >{{ blog.descripcion }}</span
+                                                        >
+                                                    }
+                                                </span>
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        tagsTpl;
+                                                        context: { $implicit: blog }
+                                                    "
+                                                />
+                                            </div>
+                                        </div>
+                                    </th>
+
+                                    <!-- Estado de publicación + aprobación (la aprobación abre el historial de versiones) -->
+                                    <td>
+                                        <div class="blog-list__status">
+                                            <app-badge
+                                                size="sm"
+                                                [color]="stateColor(blog.estado)"
+                                                >{{ stateLabel(blog.estado) }}</app-badge
+                                            >
+                                            @if (hasDetailsTab(blog, 'versiones')) {
+                                                <button
+                                                    type="button"
+                                                    class="blog-list__approval blog-list__approval--action"
+                                                    [attr.data-tone]="approvalColor(blog)"
+                                                    [attr.aria-label]="
+                                                        approvalLabel(blog) +
+                                                        '. Ver versiones de ' +
+                                                        blog.titulo
+                                                    "
+                                                    (click)="openDetails(blog, 'versiones')"
+                                                >
+                                                    <span
+                                                        class="blog-list__dot"
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                    {{ approvalLabel(blog) }}
+                                                    <mat-icon aria-hidden="true">history</mat-icon>
+                                                </button>
+                                            } @else {
+                                                <span
+                                                    class="blog-list__approval"
+                                                    [attr.data-tone]="approvalColor(blog)"
+                                                >
+                                                    <span
+                                                        class="blog-list__dot"
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                    {{ approvalLabel(blog) }}
+                                                </span>
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <!-- Visibilidad y destinos (con acceso directo para cambiarlos) -->
+                                    <td class="blog-list__visibility-cell">
+                                        <div class="blog-list__visibility-row">
+                                            <div class="blog-list__visibility-text">
+                                                <span class="blog-list__visibility">
+                                                    <mat-icon aria-hidden="true">{{
+                                                        visibilityIcon(blog.visibilidad)
+                                                    }}</mat-icon>
+                                                    {{ visibilityLabel(blog.visibilidad) }}
+                                                </span>
+                                                <span
+                                                    class="blog-list__destinations"
+                                                    [title]="destinationSummary(blog)"
+                                                >
+                                                    {{ destinationSummary(blog) }}
+                                                </span>
+                                            </div>
+                                            @if (hasDetailsTab(blog, 'destinos')) {
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="sm"
+                                                    icon="tune"
+                                                    class="blog-list__icon-action"
+                                                    [attr.aria-label]="
+                                                        'Cambiar visibilidad y destinos de ' +
+                                                        blog.titulo
+                                                    "
+                                                    title="Cambiar visibilidad y destinos"
+                                                    (click)="openDetails(blog, 'destinos')"
+                                                ></button>
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <!-- Vistas -->
+                                    <td class="blog-list__num">
+                                        @if (hasDetailsTab(blog, 'vistas')) {
+                                            <button
+                                                type="button"
+                                                class="blog-list__views blog-list__views--action"
+                                                [attr.aria-label]="
+                                                    'Ver detalle de vistas de ' +
+                                                    blog.titulo +
+                                                    ': ' +
+                                                    (visitCounts().get(blog.id) ?? 0)
+                                                "
+                                                (click)="openDetails(blog, 'vistas')"
+                                            >
+                                                {{ visitCounts().get(blog.id) ?? '—' }}
+                                                <mat-icon aria-hidden="true"
+                                                    >chevron_right</mat-icon
+                                                >
+                                            </button>
+                                        } @else if (visitCounts().has(blog.id)) {
+                                            <span class="blog-list__views">{{
+                                                visitCounts().get(blog.id)
+                                            }}</span>
+                                        } @else {
+                                            <span class="blog-list__muted" aria-label="Sin datos"
+                                                >—</span
+                                            >
+                                        }
+                                    </td>
+
+                                    <!-- Fecha -->
+                                    <td class="blog-list__date">
+                                        <time [attr.datetime]="blog.actualizadoEn || blog.creadoEn">
+                                            {{
+                                                blog.actualizadoEn || blog.creadoEn
+                                                    | date: 'd MMM y'
+                                            }}
+                                        </time>
+                                    </td>
+
+                                    <!-- Acciones: abrir, editar y más -->
+                                    <td class="blog-list__actions-cell">
+                                        <div class="blog-list__actions">
+                                            <a
+                                                appButton
+                                                [routerLink]="[blogBasePath, blog.slug]"
+                                                [queryParams]="{ returnUrl: currentListUrl }"
+                                                variant="text"
+                                                color="secondary"
+                                                size="sm"
+                                                icon="open_in_new"
+                                                class="blog-list__icon-action"
+                                                [attr.aria-label]="'Ver ' + blog.titulo"
+                                                title="Ver"
+                                            ></a>
+                                            @if (canEdit()) {
+                                                <a
+                                                    appButton
+                                                    [routerLink]="[blogBasePath, blog.id, 'editar']"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="sm"
+                                                    icon="edit"
+                                                    class="blog-list__icon-action"
+                                                    [attr.aria-label]="'Editar ' + blog.titulo"
+                                                    title="Editar"
+                                                ></a>
+                                            }
+                                            @if (hasMoreActions(blog)) {
+                                                <button
+                                                    appButton
+                                                    type="button"
+                                                    variant="text"
+                                                    color="secondary"
+                                                    size="sm"
+                                                    icon="more_vert"
+                                                    class="blog-list__icon-action"
+                                                    [appMenuTriggerFor]="rowMenu"
+                                                    [appMenuData]="blog"
+                                                    appMenuPlacement="below-end"
+                                                    [loading]="pendingActionId() === blog.id"
+                                                    [attr.aria-label]="
+                                                        'Más acciones para ' + blog.titulo
+                                                    "
+                                                    title="Más acciones"
+                                                ></button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (viewMode() !== 'cuadricula') {
+                <!-- Lista: también es la vista móvil del modo tabla. -->
+                <ul
+                    class="blog-list__rows"
+                    [class.blog-list__rows--mobile-only]="viewMode() === 'tabla'"
+                    [attr.aria-label]="sectionHeading()"
+                >
+                    @for (blog of blogs(); track blog.id) {
+                        <li class="blog-list__row">
+                            <a
+                                class="blog-list__row-media"
+                                [routerLink]="[blogBasePath, blog.slug]"
+                                [queryParams]="{ returnUrl: currentListUrl }"
+                                tabindex="-1"
+                                aria-hidden="true"
+                            >
+                                <ng-container
+                                    *ngTemplateOutlet="mediaTpl; context: { $implicit: blog }"
+                                />
+                            </a>
+
+                            <div class="blog-list__row-body">
+                                <div class="blog-list__badges">
+                                    <app-badge color="info" size="sm">{{
+                                        categoryLabel(blog)
+                                    }}</app-badge>
+                                    <app-badge [color]="stateColor(blog.estado)" size="sm">{{
+                                        stateLabel(blog.estado)
+                                    }}</app-badge>
+                                    <app-badge [color]="approvalColor(blog)" size="sm">{{
+                                        approvalLabel(blog)
+                                    }}</app-badge>
+                                </div>
+                                <h2 class="blog-list__row-title">
+                                    <a
+                                        class="blog-list__title-link"
+                                        [routerLink]="[blogBasePath, blog.slug]"
+                                        [queryParams]="{ returnUrl: currentListUrl }"
+                                    >
+                                        {{ blog.titulo }}
+                                    </a>
+                                </h2>
+                                @if (blog.descripcion) {
+                                    <p class="blog-list__row-description">{{ blog.descripcion }}</p>
+                                }
+                                <p class="blog-list__meta">
+                                    <span
+                                        ><mat-icon aria-hidden="true">{{
+                                            visibilityIcon(blog.visibilidad)
+                                        }}</mat-icon
+                                        >{{ visibilityLabel(blog.visibilidad) }}</span
+                                    >
+                                    <span
+                                        ><mat-icon aria-hidden="true">groups</mat-icon
+                                        >{{ destinationSummary(blog) }}</span
+                                    >
+                                    <span>
+                                        <mat-icon aria-hidden="true">event</mat-icon>
+                                        <time [attr.datetime]="blog.actualizadoEn || blog.creadoEn">
+                                            {{
+                                                blog.actualizadoEn || blog.creadoEn
+                                                    | date: 'mediumDate'
+                                            }}
+                                        </time>
+                                    </span>
+                                    @if (visitCounts().has(blog.id)) {
+                                        <span>
+                                            <mat-icon aria-hidden="true">visibility</mat-icon>
+                                            {{ visitCounts().get(blog.id) }} vistas
+                                        </span>
+                                    }
+                                </p>
+                                <ng-container
+                                    *ngTemplateOutlet="tagsTpl; context: { $implicit: blog }"
+                                />
+                            </div>
+
+                            <div class="blog-list__row-actions">
+                                <ng-container
+                                    *ngTemplateOutlet="actionsTpl; context: { $implicit: blog }"
+                                />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <ul class="blog-list__grid" [attr.aria-label]="sectionHeading()">
+                    @for (blog of blogs(); track blog.id) {
+                        <li class="blog-list__tile">
+                            <a
+                                class="blog-list__tile-media"
+                                [routerLink]="[blogBasePath, blog.slug]"
+                                [queryParams]="{ returnUrl: currentListUrl }"
+                                tabindex="-1"
+                                aria-hidden="true"
+                            >
+                                <ng-container
+                                    *ngTemplateOutlet="mediaTpl; context: { $implicit: blog }"
+                                />
+                                <span class="blog-list__tile-overlay">
+                                    <app-badge [color]="stateColor(blog.estado)" size="sm">{{
+                                        stateLabel(blog.estado)
+                                    }}</app-badge>
+                                    @if (visitCounts().has(blog.id)) {
+                                        <app-badge
+                                            variant="tonal"
+                                            color="neutral"
+                                            icon="visibility"
+                                            size="sm"
+                                        >
+                                            {{ visitCounts().get(blog.id) }}
+                                        </app-badge>
+                                    }
+                                </span>
+                            </a>
+
+                            <div class="blog-list__tile-body">
+                                <div class="blog-list__badges">
+                                    <app-badge color="info" size="sm">{{
+                                        categoryLabel(blog)
+                                    }}</app-badge>
+                                    <app-badge [color]="approvalColor(blog)" size="sm">{{
+                                        approvalLabel(blog)
+                                    }}</app-badge>
+                                </div>
+                                <h2 class="blog-list__tile-title">
+                                    <a
+                                        class="blog-list__title-link"
+                                        [routerLink]="[blogBasePath, blog.slug]"
+                                        [queryParams]="{ returnUrl: currentListUrl }"
+                                    >
+                                        {{ blog.titulo }}
+                                    </a>
+                                </h2>
+                                @if (blog.descripcion) {
+                                    <p class="blog-list__tile-description">
+                                        {{ blog.descripcion }}
+                                    </p>
+                                }
+                                <ng-container
+                                    *ngTemplateOutlet="tagsTpl; context: { $implicit: blog }"
+                                />
+                                <p class="blog-list__meta">
+                                    <span
+                                        ><mat-icon aria-hidden="true">{{
+                                            visibilityIcon(blog.visibilidad)
+                                        }}</mat-icon
+                                        >{{ visibilityLabel(blog.visibilidad) }}</span
+                                    >
+                                    <span>
+                                        <mat-icon aria-hidden="true">event</mat-icon>
+                                        <time [attr.datetime]="blog.actualizadoEn || blog.creadoEn">
+                                            {{
+                                                blog.actualizadoEn || blog.creadoEn
+                                                    | date: 'mediumDate'
+                                            }}
+                                        </time>
+                                    </span>
+                                </p>
+                                <p
+                                    class="blog-list__tile-destinations"
+                                    [title]="destinationSummary(blog)"
+                                >
+                                    <mat-icon aria-hidden="true">groups</mat-icon>
+                                    {{ destinationSummary(blog) }}
+                                </p>
+                            </div>
+
+                            <div class="blog-list__tile-actions">
+                                <ng-container
+                                    *ngTemplateOutlet="actionsTpl; context: { $implicit: blog }"
+                                />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        @if (showPagination()) {
+            <nav
+                class="blog-list__pagination"
+                [attr.aria-label]="'Paginación de ' + sectionHeading().toLocaleLowerCase('es-MX')"
+            >
+                <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="secondary"
+                    icon="chevron_left"
+                    [disabled]="!canGoPrevious() || loading()"
+                    (click)="previousPage()"
+                >
+                    Anterior
+                </button>
+                <span class="blog-list__page-label" aria-live="polite">{{
+                    paginationLabel()
+                }}</span>
+                <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="secondary"
+                    icon="chevron_right"
+                    [disabled]="!canGoNext() || loading()"
+                    (click)="nextPage()"
+                >
+                    Siguiente
+                </button>
+            </nav>
+        }
+    }
+</main>

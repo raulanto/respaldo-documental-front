@@ -1,0 +1,489 @@
+<header class="share-dialog__header">
+  <h2 mat-dialog-title id="blog-share-title">Compartir blog</h2>
+  <button
+    appButton
+    type="button"
+    variant="text"
+    color="secondary"
+    aria-label="Cerrar diálogo"
+    mat-dialog-close
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</header>
+
+<mat-dialog-content aria-labelledby="blog-share-title">
+  @if (!canShare()) {
+    <p class="share-dialog__error" role="alert">No tienes permiso para compartir este blog.</p>
+  }
+
+  <div class="share-dialog__tabs" role="tablist" aria-label="Opciones para compartir">
+    <button
+      appButton
+      type="button"
+      role="tab"
+      id="share-tab-links"
+      aria-controls="share-panel-links"
+      [attr.aria-selected]="activeTab() === 'links'"
+      [variant]="activeTab() === 'links' ? 'tonal' : 'text'"
+      color="secondary"
+      (click)="selectTab('links')"
+    >
+      Enlaces
+    </button>
+    <button
+      appButton
+      type="button"
+      role="tab"
+      id="share-tab-invitations"
+      aria-controls="share-panel-invitations"
+      [attr.aria-selected]="activeTab() === 'invitations'"
+      [variant]="activeTab() === 'invitations' ? 'tonal' : 'text'"
+      color="secondary"
+      (click)="selectTab('invitations')"
+    >
+      Invitaciones
+    </button>
+    <button
+      appButton
+      type="button"
+      role="tab"
+      id="share-tab-visibility"
+      aria-controls="share-panel-visibility"
+      [attr.aria-selected]="activeTab() === 'visibility'"
+      [variant]="activeTab() === 'visibility' ? 'tonal' : 'text'"
+      color="secondary"
+      (click)="selectTab('visibility')"
+    >
+      Visibilidad
+    </button>
+  </div>
+
+  @if (actionError(); as message) {
+    <p class="share-dialog__error" role="alert">{{ message }}</p>
+  }
+
+  @if (activeTab() === 'links') {
+    <section id="share-panel-links" role="tabpanel" aria-labelledby="share-tab-links">
+      <form class="share-dialog__form" (ngSubmit)="createLink()">
+        <app-select
+          label="Expiración del enlace"
+          [formControl]="linkForm.controls.expirationPreset"
+          [options]="expiryOptions"
+        />
+        @if (isCustomExpiry()) {
+          <div class="share-dialog__datetime">
+            <app-datepicker
+              label="Fecha de expiración"
+              [formControl]="linkExpiryDate"
+              [min]="minimumDate"
+              valueFormat="iso"
+              [required]="true"
+            />
+            <div class="share-dialog__time-field">
+              <label class="share-dialog__time-label" for="link-expiry-time">Hora de expiración</label>
+              <input id="link-expiry-time" class="share-dialog__time" type="time" [formControl]="linkExpiryTime" />
+            </div>
+          </div>
+        }
+        <app-input
+          label="Máximo de usos (opcional)"
+          type="number"
+          placeholder="Sin límite"
+          [formControl]="linkForm.controls.maxUsos"
+        />
+        <p class="share-dialog__hint">
+          Cualquier persona con el enlace podrá leer el contenido publicado sin iniciar sesión.
+        </p>
+        <app-input
+          label="Código de acceso (opcional)"
+          type="password"
+          [formControl]="linkForm.controls.codigo"
+        />
+        <button
+          appButton
+          type="submit"
+          variant="filled"
+          color="primary"
+          [loading]="saving()"
+          [disabled]="saving() || !canShare()"
+        >
+          Crear enlace
+        </button>
+      </form>
+
+      @if (oneTimeUrl(); as url) {
+        <section class="share-dialog__one-time" aria-live="polite">
+          <h3>Enlace creado</h3>
+          <p>El enlace y su código quedan guardados en la lista de enlaces existentes.</p>
+          <div class="share-dialog__copy-row">
+            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+            <button appButton type="button" variant="tonal" color="secondary" (click)="copyUrl(url)">
+              Copiar enlace
+            </button>
+          </div>
+          @if (oneTimeCode(); as code) {
+            <div class="share-dialog__copy-row">
+              <p><strong>Código:</strong> <code>{{ code }}</code></p>
+              <button
+                appButton
+                type="button"
+                variant="tonal"
+                color="secondary"
+                (click)="copyCode(code)"
+              >
+                Copiar código
+              </button>
+            </div>
+          } @else {
+            <p>Este enlace no requiere código.</p>
+          }
+          @if (oneTimeCode()) {
+            <button appButton type="button" variant="text" color="secondary" (click)="clearOneTimeCode()">
+              Ocultar código
+            </button>
+          }
+        </section>
+      }
+
+      <section class="share-dialog__list" aria-label="Enlaces existentes">
+        <h3>Enlaces existentes</h3>
+        @if (loadingLinks()) {
+          <p role="status">Cargando enlaces…</p>
+        } @else if (links().length === 0) {
+          <p>Aún no hay enlaces compartidos.</p>
+        } @else {
+          <ul>
+            @for (link of links(); track link.id) {
+              <li class="share-dialog__item">
+                <div>
+                  <a [href]="linkUrl(link)" target="_blank" rel="noopener noreferrer">{{ linkUrl(link) }}</a>
+                  <p>
+                    Estado: <strong>{{ linkStatus(link) }}</strong>
+                    · Usos: {{ link.usos }}{{ link.maxUsos === null ? '' : ' / ' + link.maxUsos }}
+                    · Expira: {{ link.expiraEn ? (link.expiraEn | date: 'medium') : 'Nunca' }}
+                  </p>
+                  @if (link.requiereCodigo) {
+                    <div class="share-dialog__code-row">
+                      @if (link.codigo; as code) {
+                        <span>
+                          Código:
+                          <code>{{ isCodeVisible('l' + link.id) ? code : '••••••' }}</code>
+                        </span>
+                        <button
+                          appButton
+                          type="button"
+                          variant="text"
+                          color="secondary"
+                          [attr.aria-label]="isCodeVisible('l' + link.id) ? 'Ocultar código' : 'Mostrar código'"
+                          (click)="toggleCode('l' + link.id)"
+                        >
+                          <mat-icon>{{ isCodeVisible('l' + link.id) ? 'visibility_off' : 'visibility' }}</mat-icon>
+                        </button>
+                        <button
+                          appButton
+                          type="button"
+                          variant="text"
+                          color="secondary"
+                          aria-label="Copiar código"
+                          (click)="copyCode(code)"
+                        >
+                          <mat-icon>key</mat-icon>
+                        </button>
+                      } @else {
+                        <span>Protegido con código (no disponible para consulta).</span>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="share-dialog__item-actions">
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="secondary"
+                    aria-label="Copiar enlace"
+                    (click)="copyUrl(linkUrl(link))"
+                  >
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                  @if (!link.revocado) {
+                    <button
+                      appButton
+                      type="button"
+                      variant="text"
+                      color="error"
+                      [loading]="revokingId() === link.id"
+                      [disabled]="!canShare() || revokingId() !== null"
+                      (click)="revokeLink(link)"
+                    >
+                      Revocar
+                    </button>
+                  }
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="error"
+                    aria-label="Eliminar enlace"
+                    [disabled]="!canShare() || revokingId() !== null"
+                    (click)="deleteLink(link)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </section>
+  }
+
+  @if (activeTab() === 'invitations') {
+    <section id="share-panel-invitations" role="tabpanel" aria-labelledby="share-tab-invitations">
+      <div class="share-dialog__method" role="group" aria-label="Invitar por">
+        <button
+          appButton
+          type="button"
+          variant="tonal"
+          color="secondary"
+          [attr.aria-pressed]="invitationMethod() === 'user'"
+          (click)="invitationMethod.set('user')"
+        >
+          Usuario
+        </button>
+        <button
+          appButton
+          type="button"
+          variant="tonal"
+          color="secondary"
+          [attr.aria-pressed]="invitationMethod() === 'email'"
+          (click)="invitationMethod.set('email')"
+        >
+          Correo
+        </button>
+      </div>
+
+      <form class="share-dialog__form" (ngSubmit)="createInvitation()">
+        @if (invitationMethod() === 'user') {
+          <app-autocomplete
+            label="Usuario"
+            placeholder="Busca un usuario"
+            [options]="userOptions()"
+            [formControl]="inviteUser"
+            [required]="true"
+            [errorMessage]="usersError()"
+            [notFoundText]="loadingUsers() ? 'Cargando usuarios…' : 'No se encontraron usuarios'"
+          />
+        } @else {
+          <app-input
+            label="Correo electrónico"
+            type="email"
+            [required]="true"
+            [errorMessage]="inviteEmail.touched && inviteEmail.invalid ? 'Ingresa un correo válido.' : null"
+            [formControl]="inviteEmail"
+          />
+        }
+
+        <app-input
+          [label]="invitationMethod() === 'email' ? 'Código de acceso' : 'Código de acceso (opcional)'"
+          [required]="invitationMethod() === 'email'"
+          [errorMessage]="
+            invitationMethod() === 'email' && inviteCode.touched && !inviteCode.value.trim()
+              ? 'Las invitaciones por correo requieren un código.'
+              : null
+          "
+          [formControl]="inviteCode"
+        />
+        <app-input
+          label="Máximo de lecturas (opcional)"
+          type="number"
+          placeholder="Sin límite"
+          [formControl]="inviteMaxUsos"
+        />
+        <p class="share-dialog__hint">
+          El código y el número de lecturas se incluyen en el correo; al abrir el enlace se pedirá el código.
+        </p>
+
+        <div class="share-dialog__datetime">
+          <app-datepicker
+            label="Expiración (opcional)"
+            [formControl]="inviteExpiryDate"
+            [min]="minimumDate"
+            valueFormat="iso"
+            hint="Déjalo vacío para que la invitación no expire."
+          />
+          @if (inviteExpiryDate.value) {
+            <div class="share-dialog__time-field">
+              <label class="share-dialog__time-label" for="invite-expiry-time">Hora de expiración</label>
+              <input
+                id="invite-expiry-time"
+                class="share-dialog__time"
+                type="time"
+                [formControl]="inviteExpiryTime"
+              />
+            </div>
+          }
+        </div>
+
+        <button
+          appButton
+          type="submit"
+          variant="filled"
+          color="primary"
+          [loading]="saving()"
+          [disabled]="saving() || !canShare() || (invitationMethod() === 'user' && loadingUsers())"
+        >
+          Enviar invitación
+        </button>
+      </form>
+
+      @if (createdInvitation(); as created) {
+        <section class="share-dialog__one-time" aria-live="polite">
+          <h3>Invitación creada</h3>
+          @if (created.emailSent) {
+            <p>Se envió un correo a <strong>{{ created.recipient }}</strong> con el enlace de acceso.</p>
+          } @else {
+            <p>
+              <strong>{{ created.recipient }}</strong> no tiene un correo registrado; comparte el enlace
+              manualmente.
+            </p>
+          }
+          <p>El enlace abre el contenido directamente, sin entrar al panel.</p>
+          @if (created.code; as code) {
+            <div class="share-dialog__copy-row">
+              <p><strong>Código:</strong> <code>{{ code }}</code></p>
+              <button appButton type="button" variant="tonal" color="secondary" (click)="copyCode(code)">
+                Copiar código
+              </button>
+            </div>
+          }
+          @if (created.maxUsos !== null) {
+            <p>Máximo de lecturas: <strong>{{ created.maxUsos }}</strong></p>
+          }
+          <div class="share-dialog__copy-row">
+            <a [href]="created.url" target="_blank" rel="noopener noreferrer">{{ created.url }}</a>
+            <button appButton type="button" variant="tonal" color="secondary" (click)="copyUrl(created.url)">
+              Copiar enlace
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="share-dialog__list" aria-label="Invitaciones existentes">
+        <h3>Invitaciones existentes</h3>
+        @if (loadingInvitations()) {
+          <p role="status">Cargando invitaciones…</p>
+        } @else if (invitations().length === 0) {
+          <p>Aún no hay invitaciones.</p>
+        } @else {
+          <ul>
+            @for (invitation of invitations(); track invitation.id) {
+              <li class="share-dialog__item">
+                <div>
+                  <strong>{{ invitation.email || invitationUserName(invitation.usuarioId) }}</strong>
+                  <p>
+                    Estado: <strong>{{ invitationStatus(invitation) }}</strong>
+                    · Lecturas: {{ invitation.usos }}{{ invitation.maxUsos === null ? '' : ' / ' + invitation.maxUsos }}
+                    · Expira: {{ invitation.expiraEn ? (invitation.expiraEn | date: 'medium') : 'Nunca' }}
+                  </p>
+                  @if (invitation.requiereCodigo) {
+                    <div class="share-dialog__code-row">
+                      @if (invitation.codigo; as code) {
+                        <span>
+                          Código:
+                          <code>{{ isCodeVisible('i' + invitation.id) ? code : '••••••' }}</code>
+                        </span>
+                        <button
+                          appButton
+                          type="button"
+                          variant="text"
+                          color="secondary"
+                          [attr.aria-label]="isCodeVisible('i' + invitation.id) ? 'Ocultar código' : 'Mostrar código'"
+                          (click)="toggleCode('i' + invitation.id)"
+                        >
+                          <mat-icon>{{ isCodeVisible('i' + invitation.id) ? 'visibility_off' : 'visibility' }}</mat-icon>
+                        </button>
+                        <button
+                          appButton
+                          type="button"
+                          variant="text"
+                          color="secondary"
+                          aria-label="Copiar código"
+                          (click)="copyCode(code)"
+                        >
+                          <mat-icon>key</mat-icon>
+                        </button>
+                      } @else {
+                        <span>Protegida con código (no disponible para consulta).</span>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="share-dialog__item-actions">
+                  @if (invitationIsUsable(invitation)) {
+                    <button
+                      appButton
+                      type="button"
+                      variant="text"
+                      color="secondary"
+                      aria-label="Copiar enlace de la invitación"
+                      (click)="copyUrl(invitation.url)"
+                    >
+                      <mat-icon>content_copy</mat-icon>
+                    </button>
+                    <button
+                      appButton
+                      type="button"
+                      variant="text"
+                      color="error"
+                      [loading]="revokingId() === invitation.id"
+                      [disabled]="!canShare() || revokingId() !== null"
+                      (click)="revokeInvitation(invitation)"
+                    >
+                      Revocar
+                    </button>
+                  }
+                  <button
+                    appButton
+                    type="button"
+                    variant="text"
+                    color="error"
+                    aria-label="Eliminar invitación"
+                    [disabled]="!canShare() || revokingId() !== null"
+                    (click)="deleteInvitation(invitation)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </section>
+  }
+
+  @if (activeTab() === 'visibility') {
+    <section id="share-panel-visibility" role="tabpanel" aria-labelledby="share-tab-visibility">
+      <p>Elige quién puede acceder a este blog. Los enlaces e invitaciones conservan sus propios límites.</p>
+      <app-blog-visibility-select [formControl]="visibilityControl" />
+      <button
+        appButton
+        type="button"
+        variant="filled"
+        color="primary"
+        [loading]="saving()"
+        [disabled]="saving() || !canShare()"
+        (click)="saveVisibility()"
+      >
+        Guardar visibilidad
+      </button>
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button appButton type="button" variant="text" color="secondary" mat-dialog-close>Cerrar</button>
+</mat-dialog-actions>

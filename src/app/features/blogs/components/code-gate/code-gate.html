@@ -1,0 +1,30 @@
+<form class="blog-code-gate" (ngSubmit)="submit()">
+  <h1>Este enlace requiere un código</h1>
+  <p>Ingresa el código que te compartieron para continuar.</p>
+  <app-input
+    label="Código de acceso"
+    type="password"
+    [required]="true"
+    [disabled]="loading() || waitingSeconds() > 0"
+    [formControl]="code"
+    [errorMessage]="code.touched && code.invalid ? 'Ingresa el código de acceso.' : null"
+  />
+  @if (errorMessage(); as message) {
+    <p class="blog-code-gate__error" role="alert">{{ message }}</p>
+  }
+  @if (waitingSeconds() > 0) {
+    <p class="blog-code-gate__wait" role="status">
+      Espera {{ waitingSeconds() }} segundos antes de volver a intentarlo.
+    </p>
+  }
+  <button
+    appButton
+    type="submit"
+    variant="filled"
+    color="primary"
+    [loading]="loading()"
+    [disabled]="loading() || waitingSeconds() > 0"
+  >
+    Abrir blog
+  </button>
+</form>

@@ -1,0 +1,126 @@
+<header class="review-group-sheet__header">
+    <div class="review-group-sheet__heading">
+        <p class="review-group-sheet__eyebrow">Revisores del grupo</p>
+        <h2 class="review-group-sheet__title" [id]="titleId">{{ group.nombre }}</h2>
+        <div class="review-group-sheet__badges">
+            <app-badge [color]="group.activo ? 'success' : 'warning'">
+                {{ group.activo ? 'Activo' : 'Inactivo' }}
+            </app-badge>
+            <span class="review-group-sheet__muted" aria-live="polite">
+                {{ memberIds().length }} {{ memberIds().length === 1 ? 'revisor' : 'revisores' }}
+            </span>
+        </div>
+    </div>
+    <button
+        appButton
+        type="button"
+        variant="text"
+        color="secondary"
+        size="sm"
+        icon="close"
+        aria-label="Cerrar panel"
+        mat-dialog-close
+    ></button>
+</header>
+
+<div class="review-group-sheet__body">
+    <section class="review-group-sheet__add" aria-labelledby="review-group-sheet-add">
+        <h3 id="review-group-sheet-add">Agregar revisor</h3>
+        <form class="review-group-sheet__add-form" (ngSubmit)="addMember()">
+            <app-select
+                label="Usuario activo"
+                placeholder="Busca por nombre o correo"
+                [formControl]="userControl"
+                [options]="candidateOptions()"
+                [searchable]="true"
+                [disabled]="busy() || candidateOptions().length === 0"
+                [hint]="candidateOptions().length === 0 ? 'Todos los usuarios activos ya pertenecen al grupo.' : null"
+            />
+            <button
+                appButton
+                type="submit"
+                variant="filled"
+                color="primary"
+                icon="person_add"
+                [loading]="adding()"
+                [disabled]="busy() || userControl.value === null"
+            >
+                Agregar
+            </button>
+        </form>
+        @if (!group.activo) {
+            <p class="review-group-sheet__muted">
+                El grupo está inactivo: puedes preparar sus revisores, pero no se ofrecerá al crear versiones
+                hasta que lo actives.
+            </p>
+        }
+    </section>
+
+    @if (errorMessage(); as message) {
+        <p class="review-group-sheet__error" role="alert">{{ message }}</p>
+    }
+
+    <section class="review-group-sheet__members" aria-labelledby="review-group-sheet-members">
+        <div class="review-group-sheet__members-header">
+            <h3 id="review-group-sheet-members">Integrantes</h3>
+            @if (members().length > 5) {
+                <app-input
+                    class="review-group-sheet__filter"
+                    label="Filtrar integrantes"
+                    prefixIcon="search"
+                    [clearable]="true"
+                    [ngModel]="filter()"
+                    (ngModelChange)="filter.set($event ?? '')"
+                    [ngModelOptions]="{ standalone: true }"
+                />
+            }
+        </div>
+
+        @if (members().length === 0) {
+            <div class="review-group-sheet__empty">
+                <mat-icon aria-hidden="true">group_off</mat-icon>
+                <p>Este grupo no tiene revisores. Agrega al menos uno para poder asignarlo a una versión.</p>
+            </div>
+        } @else if (filteredMembers().length === 0) {
+            <p class="review-group-sheet__muted" role="status">Ningún integrante coincide con el filtro.</p>
+        } @else {
+            <ul class="review-group-sheet__list">
+                @for (member of filteredMembers(); track member.id) {
+                    <li class="review-group-sheet__member">
+                        <app-avatar
+                            size="sm"
+                            color="secondary"
+                            [label]="label(member.id)"
+                            [imageUrl]="member.user?.fotoPerfilUrl ?? null"
+                            aria-hidden="true"
+                        />
+                        <div class="review-group-sheet__member-info">
+                            <span class="review-group-sheet__member-name">{{ label(member.id) }}</span>
+                            @if (member.user) {
+                                <span class="review-group-sheet__muted">
+                                    {{ memberDetail(member.user) }}
+                                </span>
+                            } @else {
+                                <span class="review-group-sheet__muted">Usuario inactivo o sin datos · #{{ member.id }}</span>
+                            }
+                        </div>
+                        <button
+                            appButton
+                            type="button"
+                            variant="text"
+                            color="error"
+                            size="sm"
+                            icon="person_remove"
+                            [loading]="pendingUserId() === member.id"
+                            [disabled]="busy()"
+                            [attr.aria-label]="'Quitar a ' + label(member.id) + ' del grupo'"
+                            (click)="removeMember(member.id)"
+                        >
+                            Quitar
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

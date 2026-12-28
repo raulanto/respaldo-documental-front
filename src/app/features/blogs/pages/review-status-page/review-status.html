@@ -1,0 +1,101 @@
+<main class="review-status">
+    <header class="review-status__header">
+        <div>
+            <p class="review-status__eyebrow">Flujo documental</p>
+            <h1>{{ heading() }}</h1>
+            <p>
+                Estado obtenido de la lista general de documentos. Esta vista es de consulta; no
+                permite rechazar documentos.
+            </p>
+        </div>
+        <button
+            appButton
+            type="button"
+            variant="outlined"
+            color="secondary"
+            [loading]="loading()"
+            (click)="refresh()"
+        >
+            Actualizar
+        </button>
+    </header>
+
+    @if (errorMessage(); as message) {
+        <section class="review-status__state" role="alert">
+            <p>{{ message }}</p>
+            <button
+                appButton
+                type="button"
+                variant="outlined"
+                color="secondary"
+                (click)="refresh()"
+            >
+                Reintentar
+            </button>
+        </section>
+    } @else if (loading() && documents().length === 0) {
+        <p class="review-status__state" role="status">Cargando documentos…</p>
+    } @else if (documents().length === 0) {
+        <section class="review-status__state">
+            <h2>No hay documentos {{ status() === 'approved' ? 'aprobados' : 'rechazados' }}</h2>
+            <p>Los documentos con este estado aparecerán aquí.</p>
+        </section>
+    } @else {
+        @if (loading()) {
+            <p class="review-status__updating" role="status">Actualizando documentos…</p>
+        }
+        <app-card
+            [heading]="heading()"
+            [description]="documents().length + ' documentos'"
+            [headingLevel]="2"
+            variant="outlined"
+            [divided]="true"
+        >
+            <div class="review-status__table-wrap">
+                <table>
+                    <caption>
+                        {{
+                            heading()
+                        }}
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Documento</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Autor</th>
+                            <th scope="col">Actualizado</th>
+                            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (document of documents(); track document.id) {
+                            <tr>
+                                <th scope="row">{{ document.titulo }}</th>
+                                <td>{{ categoryLabel(document) }}</td>
+                                <td>
+                                    <app-badge [color]="badgeColor()">{{
+                                        approvalLabel()
+                                    }}</app-badge>
+                                </td>
+                                <td>{{ document.autor?.nombreUsuario || 'No disponible' }}</td>
+                                <td>{{ document.actualizadoEn | date: 'mediumDate' }}</td>
+                                <td>
+                                    <a
+                                        appButton
+                                        [routerLink]="['/dashboard/blogs', document.slug]"
+                                        [queryParams]="{ returnUrl: currentListUrl }"
+                                        variant="text"
+                                        color="primary"
+                                    >
+                                        Ver
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </app-card>
+    }
+</main>

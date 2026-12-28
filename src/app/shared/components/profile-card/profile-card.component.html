@@ -1,0 +1,37 @@
+<div class="footer-profile-container" [class.collapsed]="!sidenavService.isExpanded()">
+  
+  <button
+    mat-button
+    class="profile-user-btn"
+    [class.collapsed-btn]="!sidenavService.isExpanded()"
+    (click)="openAccountPanel()"
+  >
+    <div class="profile-content-wrapper">
+      <div class="profile-avatar-box">
+        @if (currentUser()?.fotoPerfilUrl; as foto) {
+          <img class="profile-avatar-img" [src]="foto" alt="" />
+        } @else {
+          <span>{{ initial() }}</span>
+        }
+      </div>
+      @if (sidenavService.isExpanded()) {
+        <div class="profile-details">
+          <div class="profile-name" [title]="currentUser()?.nombreUsuario || ''">
+            {{ currentUser()?.nombreUsuario || 'Usuario' }}
+          </div>
+          <div class="profile-role" [title]="currentUser()?.correo || ''">{{ currentUser()?.correo || '' }}</div>
+        </div>
+      }
+    </div>
+  </button>
+
+  <button 
+    mat-icon-button 
+    class="profile-settings-btn" 
+    matTooltip="Configuración"
+    [matTooltipPosition]="sidenavService.isExpanded() ? 'above' : 'right'"
+  >
+    <mat-icon>settings</mat-icon>
+  </button>
+
+</div>
